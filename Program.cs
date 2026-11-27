@@ -1,4 +1,7 @@
+using MYAcademy_IdentityEmailProject.Context;
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<EmailContext>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
