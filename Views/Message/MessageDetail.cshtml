@@ -1,0 +1,435 @@
+@using System.Globalization
+@using MYAcademy_IdentityEmailProject.Entities
+@using MYAcademy_IdentityEmailProject.Models
+@model MessageDetailViewModel
+
+@{
+    ViewData["Title"] = Model.Subject;
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var tr = new CultureInfo("tr-TR");
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    var scope = Model.IsIncoming ? "inbox" : "sendbox";
+}
+
+@functions {
+    private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+    private static readonly string[] AvatarClasses =
+        { "avatar-sage", "avatar-mist", "avatar-sand", "avatar-peach", "avatar-stone", "avatar-rose" };
+
+    public string Initials(string name)
+    {
+        var parts = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "?";
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper(Tr);
+        return (parts[0][0].ToString() + parts[^1][0]).ToUpper(Tr);
+    }
+
+    public string AvatarClass(string? email)
+    {
+        var sum = (email ?? "").Sum(c => (int)c);
+        return AvatarClasses[sum % AvatarClasses.Length];
+    }
+
+    public string LabelClass(string? categoryName) => categoryName?.Trim().ToLower(Tr) switch
+    {
+        "iş" => "label-work",
+        "kişisel" => "label-personal",
+        "önemli" => "label-important",
+        "eğitim" => "label-support",
+        "finans" => "label-invoice",
+        "diğer" => "avatar-stone",
+        _ => "label-work"
+    };
+}
+
+<style>
+    .detail-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .detail-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--text-2);
+        font-size: 13px;
+        font-weight: 500;
+        transition: background-color .15s, color .15s;
+    }
+
+        .detail-back:hover {
+            background: var(--surface-soft);
+            color: var(--text);
+        }
+
+    .detail-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .detail-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--text-2);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color .15s, border-color .15s, color .15s;
+    }
+
+        .detail-btn:hover {
+            background: var(--surface-soft);
+            border-color: #D3CDC1;
+            color: var(--text);
+        }
+
+        .detail-btn.is-starred {
+            background: #FDF7E7;
+            border-color: #E7CF8B;
+            color: #9C721D;
+        }
+
+        .detail-btn.is-danger:hover {
+            background: #F5DCD6;
+            border-color: #E3B6AC;
+            color: #9E4638;
+        }
+
+    .detail-btn-primary {
+        border: 0;
+        background: var(--sage-strong);
+        color: #fff;
+        font-weight: 600;
+    }
+
+        .detail-btn-primary:hover {
+            background: var(--sage-hover);
+            color: #fff;
+        }
+
+    .detail-header {
+        padding: 24px 28px 20px;
+        border-bottom: 1px solid var(--border-soft);
+    }
+
+    .detail-subject-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .detail-subject {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+
+    .detail-participants {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .detail-sender-block {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .detail-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        font-size: 14px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .detail-sender-name {
+        font-size: 14.5px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .detail-sender-email {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        margin-left: 4px;
+        font-weight: 400;
+    }
+
+    .detail-receiver-line {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    .detail-date-block {
+        text-align: right;
+        font-size: 12.5px;
+        color: var(--text-muted);
+    }
+
+    .detail-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 4px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11.5px;
+        font-weight: 600;
+        background: var(--sage-soft);
+        color: var(--sage-strong);
+    }
+
+        .detail-status-pill.is-unread {
+            background: var(--peach-soft);
+            color: var(--peach-strong);
+        }
+
+    .detail-body {
+        padding: 28px;
+        font-size: 14.5px;
+        line-height: 1.75;
+        color: var(--text);
+        white-space: pre-wrap;
+        word-break: break-word;
+        min-height: 220px;
+    }
+
+    .detail-footer {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 16px 28px;
+        border-top: 1px solid var(--border-soft);
+        background: var(--surface-soft);
+    }
+
+    @@media (max-width: 575.98px) {
+        .detail-header, .detail-body, .detail-footer {
+            padding-left: 18px;
+            padding-right: 18px;
+        }
+
+        .detail-date-block {
+            text-align: left;
+        }
+    }
+</style>
+
+<main class="inbox-container">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>@TempData["SuccessMessage"]</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @if (Model.IsDeleted)
+    {
+        <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3" role="alert">
+            <span><i class="bi bi-trash3 me-1"></i>Bu mesaj şu an <strong>Çöp Kutusu</strong>'nda bulunuyor.</span>
+            <div class="d-flex gap-2">
+                <form asp-action="RestoreFromTrash" asp-route-id="@Model.MessageId" method="post" class="m-0">
+                    <button type="submit" class="detail-btn detail-btn-primary">
+                        <i class="bi bi-arrow-counterclockwise"></i>Geri Yükle
+                    </button>
+                </form>
+                <form asp-action="HardDelete" asp-route-id="@Model.MessageId" method="post" class="m-0" onsubmit="return confirm('Bu mesaj sizin için kalıcı olarak silinecek. Emin misiniz?');">
+                    <button type="submit" class="detail-btn is-danger">
+                        <i class="bi bi-x-circle"></i>Kalıcı Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div class="detail-topbar">
+        @if (Model.IsDeleted)
+        {
+            <a asp-action="Trash" class="detail-back">
+                <i class="bi bi-arrow-left"></i>
+                Çöp Kutusuna Dön
+            </a>
+        }
+        else if (Model.IsIncoming)
+        {
+            <a asp-action="Inbox" class="detail-back">
+                <i class="bi bi-arrow-left"></i>
+                Gelen Kutusuna Dön
+            </a>
+        }
+        else
+        {
+            <a asp-action="SendBox" class="detail-back">
+                <i class="bi bi-arrow-left"></i>
+                Gönderilenlere Dön
+            </a>
+        }
+
+        <div class="detail-actions">
+            @* Yıldız ekleme / kaldırma (Madde 09) *@
+            @if (!Model.IsDeleted)
+            {
+                <form asp-action="ToggleStar" asp-route-id="@Model.MessageId" method="post" class="m-0">
+                    <input type="hidden" name="scope" value="@scope" />
+                    <button type="submit" class="detail-btn @(Model.IsStarred ? "is-starred" : "")">
+                        <i class="bi @(Model.IsStarred ? "bi-star-fill" : "bi-star")"></i>
+                        @(Model.IsStarred ? "Yıldızlı" : "Yıldızla")
+                    </button>
+                </form>
+
+                @* Kullanıcıya özel etiket atama menüsü (Madde 11) *@
+                <div class="dropdown">
+                    <button type="button" class="detail-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-tag"></i>
+                        @(string.IsNullOrEmpty(Model.CategoryName) ? "Etiket Ata" : Model.CategoryName)
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        @foreach (var cat in categories)
+                        {
+                            <li>
+                                <form asp-action="AssignLabel" asp-route-id="@Model.MessageId" method="post" class="m-0">
+                                    <input type="hidden" name="categoryId" value="@cat.CategoryId" />
+                                    <button type="submit" class="dropdown-item @(Model.CategoryId == cat.CategoryId ? "fw-semibold" : "")">
+                                        <i class="bi @(Model.CategoryId == cat.CategoryId ? "bi-check2" : "bi-tag-fill")"></i>
+                                        @cat.CategoryName
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                        @if (Model.CategoryId.HasValue)
+                        {
+                            <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <form asp-action="AssignLabel" asp-route-id="@Model.MessageId" method="post" class="m-0">
+                                    <button type="submit" class="dropdown-item item-logout">
+                                        <i class="bi bi-x-lg"></i>Etiketi Kaldır
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (Model.IsIncoming && !Model.IsDeleted)
+            {
+                <form asp-action="MarkAsUnread" asp-route-id="@Model.MessageId" method="post" class="m-0">
+                    <button type="submit" class="detail-btn">
+                        <i class="bi bi-envelope"></i>
+                        Okunmadı Yap
+                    </button>
+                </form>
+            }
+
+            <a asp-action="CreateMessage" asp-route-replyToId="@Model.MessageId" class="detail-btn detail-btn-primary">
+                <i class="bi bi-reply-fill"></i>
+                Yanıtla
+            </a>
+
+            <a asp-action="CreateMessage" asp-route-forwardId="@Model.MessageId" class="detail-btn">
+                <i class="bi bi-forward-fill"></i>
+                İlet
+            </a>
+
+            @if (!Model.IsDeleted)
+            {
+                <form asp-action="MoveToTrash" asp-route-id="@Model.MessageId" method="post" class="m-0">
+                    <input type="hidden" name="scope" value="@scope" />
+                    <button type="submit" class="detail-btn is-danger" title="Çöp Kutusuna Taşı">
+                        <i class="bi bi-trash3"></i>
+                        Sil
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <article class="inbox-panel">
+        <header class="detail-header">
+            <div class="detail-subject-row">
+                <h1 class="detail-subject">@Model.Subject</h1>
+                @if (!string.IsNullOrEmpty(Model.CategoryName))
+                {
+                    <span class="mail-label @LabelClass(Model.CategoryName)">@Model.CategoryName</span>
+                }
+            </div>
+
+            <div class="detail-participants">
+                <div class="detail-sender-block">
+                    <span class="detail-avatar @AvatarClass(Model.SenderMail)">@Initials(Model.SenderFullName)</span>
+                    <div>
+                        <div class="detail-sender-name">
+                            @Model.SenderFullName
+                            <span class="detail-sender-email">&lt;@Model.SenderMail&gt;</span>
+                        </div>
+                        <div class="detail-receiver-line">
+                            <strong>Alıcı:</strong> @Model.ReceiverFullName &lt;@Model.ReceiverEmail&gt;
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-date-block">
+                    <div>
+                        <i class="bi bi-clock me-1"></i>
+                        @Model.SendDate.ToString("dd MMMM yyyy, HH:mm", tr)
+                    </div>
+                    @if (!Model.IsIncoming)
+                    {
+                        <span class="detail-status-pill @(Model.IsRead ? "" : "is-unread")">
+                            <i class="bi @(Model.IsRead ? "bi-check2-all" : "bi-check2")"></i>
+                            @(Model.IsRead ? "Alıcı tarafından okundu" : "Alıcı henüz okumadı")
+                        </span>
+                    }
+                </div>
+            </div>
+        </header>
+
+        <div class="detail-body">@Model.MessageDetail</div>
+
+        <footer class="detail-footer">
+            <a asp-action="CreateMessage" asp-route-replyToId="@Model.MessageId" class="detail-btn detail-btn-primary">
+                <i class="bi bi-reply-fill"></i>
+                Yanıtla
+            </a>
+            <a asp-action="CreateMessage" asp-route-forwardId="@Model.MessageId" class="detail-btn">
+                <i class="bi bi-forward-fill"></i>
+                Başka Kullanıcıya İlet
+            </a>
+        </footer>
+    </article>
+
+</main>

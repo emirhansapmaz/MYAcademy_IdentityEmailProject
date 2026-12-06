@@ -1,0 +1,192 @@
+@using System.Globalization
+@using MYAcademy_IdentityEmailProject.Models
+@model List<SendBoxMessageViewModel>
+
+@{
+    ViewData["Title"] = "Taslaklar";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var tr = new CultureInfo("tr-TR");
+    var totalCount = (int)(ViewBag.TotalCount ?? Model?.Count ?? 0);
+    var visibleCount = Model?.Count ?? 0;
+    var currentSearch = ViewBag.Search as string ?? string.Empty;
+}
+
+@functions {
+    private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+    private static readonly string[] AvatarClasses =
+        { "avatar-sage", "avatar-mist", "avatar-sand", "avatar-peach", "avatar-stone", "avatar-rose" };
+
+    public string Initials(string name)
+    {
+        var parts = (name ?? "").Replace("(", "").Replace(")", "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "T";
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper(Tr);
+        return (parts[0][0].ToString() + parts[^1][0]).ToUpper(Tr);
+    }
+
+    public string AvatarClass(string? seed)
+    {
+        var sum = (seed ?? "taslak").Sum(c => (int)c);
+        return AvatarClasses[sum % AvatarClasses.Length];
+    }
+
+    public string FormatDate(DateTime date)
+    {
+        var today = DateTime.Today;
+        if (date.Date == today) return date.ToString("HH:mm", Tr);
+        if (date.Date == today.AddDays(-1)) return "Dün";
+        if (date.Year == today.Year) return date.ToString("d MMM", Tr);
+        return date.ToString("d MMM yyyy", Tr);
+    }
+
+    public string Preview(string? text, int max = 140)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "(İçerik henüz yazılmadı)";
+        var clean = System.Text.RegularExpressions.Regex.Replace(text, "<.*?>", " ").Trim();
+        return clean.Length <= max ? clean : clean.Substring(0, max).TrimEnd() + "…";
+    }
+}
+
+<style>
+    .draft-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--peach-soft);
+        color: var(--peach-strong);
+    }
+
+    .draft-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--text-2);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color .15s, color .15s, border-color .15s;
+    }
+
+        .draft-action-btn:hover {
+            background: var(--sage-soft);
+            border-color: var(--sage);
+            color: var(--sage-strong);
+        }
+
+        .draft-action-btn.is-danger:hover {
+            background: #F5DCD6;
+            border-color: #E3B6AC;
+            color: #9E4638;
+        }
+</style>
+
+<main class="inbox-container">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>@TempData["SuccessMessage"]</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @if (TempData["InfoMessage"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="bi bi-info-circle-fill"></i>
+            <span>@TempData["InfoMessage"]</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="inbox-header">
+        <div>
+            <h1 class="inbox-title">
+                Taslaklar
+                <span class="inbox-stat"><span id="totalCount">@totalCount</span> taslak</span>
+            </h1>
+            <p class="inbox-subtitle">Gönderilmemiş mesajlarınızı düzenleyin, gönderin veya silin.</p>
+        </div>
+        <a asp-action="CreateMessage" class="btn-compose" style="width:auto; padding:0 16px;">
+            <i class="bi bi-pencil-square"></i>
+            Yeni Taslak
+        </a>
+    </div>
+
+    <div class="inbox-filter-bar">
+        <div class="inbox-filters" role="tablist">
+            <button type="button" class="inbox-filter active" data-filter="all">
+                Tümü <span class="filter-count" data-count="all">@totalCount</span>
+            </button>
+        </div>
+
+        <form asp-controller="Message" asp-action="Drafts" method="get" class="inbox-search">
+            <i class="bi bi-search"></i>
+            <input type="search" id="inboxSearch" name="search" value="@currentSearch" placeholder="Alıcı, konu veya içerikte ara" aria-label="Taslaklarda ara">
+        </form>
+    </div>
+
+    <section class="inbox-panel">
+        <div class="inbox-toolbar" id="inboxToolbar">
+            <a asp-action="Drafts" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile" aria-label="Yenile">
+                <i class="bi bi-arrow-clockwise"></i>
+            </a>
+
+            <div class="toolbar-pagination">
+                <span>@(visibleCount == 0 ? "0" : $"1–{visibleCount}") / @visibleCount</span>
+            </div>
+        </div>
+
+        <ul class="mail-list" id="mailList">
+            @if (Model != null)
+            {
+                foreach (var draft in Model)
+                {
+                    <li class="mail-item" data-id="@draft.MessageId" data-read="true">
+                        <span></span>
+                        <span class="mail-avatar @AvatarClass(draft.ReceiverEmail)">@Initials(draft.ReceiverFullName)</span>
+                        <span class="mail-sender" title="@draft.ReceiverEmail">
+                            <span class="draft-badge me-1">Taslak</span>
+                            @draft.ReceiverFullName
+                        </span>
+                        <a asp-controller="Message" asp-action="CreateMessage" asp-route-draftId="@draft.MessageId" class="mail-body">
+                            <span class="mail-subject">@draft.Subject</span>
+                            <span class="mail-preview">@Preview(draft.MessageDetail)</span>
+                        </a>
+                        <span class="mail-meta">
+                            <a asp-controller="Message" asp-action="CreateMessage" asp-route-draftId="@draft.MessageId" class="draft-action-btn" title="Düzenle ve Gönder">
+                                <i class="bi bi-pencil"></i>Düzenle
+                            </a>
+                            <form asp-controller="Message" asp-action="DeleteDraft" asp-route-id="@draft.MessageId" method="post" class="m-0 d-inline" onsubmit="return confirm('Bu taslak kalıcı olarak silinecek. Emin misiniz?');">
+                                <button type="submit" class="draft-action-btn is-danger" title="Taslağı Sil">
+                                    <i class="bi bi-trash3"></i>Sil
+                                </button>
+                            </form>
+                            <time class="mail-date" datetime="@draft.SendDate.ToString("s")" title="@draft.SendDate.ToString("dd MMMM yyyy HH:mm", tr)">@FormatDate(draft.SendDate)</time>
+                        </span>
+                    </li>
+                }
+            }
+        </ul>
+
+        <div class="mail-empty" id="mailEmpty" @(visibleCount == 0 ? "" : "hidden")>
+            <i class="bi bi-file-earmark-text"></i>
+            <strong>Taslak bulunamadı</strong>
+            @(totalCount == 0 ? "Henüz kaydedilmiş bir taslağınız yok." : "Aramanızla eşleşen bir taslak bulunamadı.")
+        </div>
+
+        <div class="inbox-footer">
+            <span>Bu klasörde <span id="footerTotal">@totalCount</span> taslak bulunuyor.</span>
+            <span class="d-none d-sm-inline">Taslaklar yalnızca size görünür.</span>
+        </div>
+    </section>
+</main>

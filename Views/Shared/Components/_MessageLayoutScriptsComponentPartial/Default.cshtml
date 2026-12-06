@@ -1,216 +1,236 @@
-﻿ <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-            /* =========================================================
-               Arayüz etkileşimleri
-               Veriler HTML içinde durur; JavaScript yalnızca
-               data-* değerlerini okur ve görünümü değiştirir.
-               ========================================================= */
+﻿<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (function () {
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
 
-            const mailList      = document.getElementById('mailList');
-            const selectAll     = document.getElementById('selectAll');
-            const inboxSearch   = document.getElementById('inboxSearch');
-            const inboxToolbar  = document.getElementById('inboxToolbar');
-            const selectionInfo = document.getElementById('selectionInfo');
-            const mailEmpty     = document.getElementById('mailEmpty');
-
-            let activeFilter = 'all';
-
-            // Yardımcı fonksiyonlar
-            function getAllMails() {
-                return Array.from(mailList.querySelectorAll('.mail-item'));
-            }
-            function getVisibleMails() {
-                return getAllMails().filter(mail => !mail.hidden);
-            }
-            function getSelectedMails() {
-                return getAllMails().filter(mail => mail.querySelector('.mail-check').checked);
-            }
-
-            // Bootstrap tooltip'lerini başlat
-            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
-
-
-            /* ---------- 1. Sidebar aç / kapat ---------- */
-            document.getElementById('sidebarToggle').addEventListener('click', function () {
+        /* ---------- 1. Sidebar aç / kapat ---------- */
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', function () {
                 if (window.innerWidth < 992) {
-                    document.body.classList.toggle('sidebar-open');      // mobil: üstte açılır
+                    document.body.classList.toggle('sidebar-open');
                 } else {
-                    document.body.classList.toggle('sidebar-collapsed'); // masaüstü: gizlenir
+                    document.body.classList.toggle('sidebar-collapsed');
                 }
             });
+        }
 
-            document.getElementById('sidebarBackdrop').addEventListener('click', function () {
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+        if (sidebarBackdrop) {
+            sidebarBackdrop.addEventListener('click', function () {
                 document.body.classList.remove('sidebar-open');
             });
+        }
 
+        /* ---------- 2. Mesaj listesi etkileşimleri ---------- */
+        const mailList = document.getElementById('mailList');
+        if (!mailList) return;
 
-            /* ---------- 2. Sayaçları güncelle ---------- */
-            function updateCounts() {
-                const mails = getAllMails();
-                const total = mails.length;
-                const unread = mails.filter(m => m.dataset.read === 'false').length;
-                const starred = mails.filter(m => m.dataset.starred === 'true').length;
-                const attachment = mails.filter(m => m.dataset.attachment === 'true').length;
+        const container = document.querySelector('.inbox-container');
+        const removeOnUnstar = container?.dataset.removeOnUnstar === 'true';
+        const selectAll = document.getElementById('selectAll');
+        const inboxSearch = document.getElementById('inboxSearch');
+        const inboxToolbar = document.getElementById('inboxToolbar');
+        const selectionInfo = document.getElementById('selectionInfo');
+        const mailEmpty = document.getElementById('mailEmpty');
 
-                document.getElementById('totalCount').textContent = total;
-                document.getElementById('footerTotal').textContent = total;
-                document.getElementById('unreadCount').textContent = unread;
-                document.getElementById('sidebarUnreadCount').textContent = unread;
-                document.getElementById('sidebarStarredCount').textContent = starred;
+        let activeFilter = document.querySelector('.inbox-filter.active')?.dataset.filter || 'all';
 
-                document.querySelector('[data-count="all"]').textContent = total;
-                document.querySelector('[data-count="unread"]').textContent = unread;
-                document.querySelector('[data-count="starred"]').textContent = starred;
-                document.querySelector('[data-count="attachment"]').textContent = attachment;
-            }
+        function getAllMails() {
+            return Array.from(mailList.querySelectorAll('.mail-item'));
+        }
+        function getVisibleMails() {
+            return getAllMails().filter(mail => !mail.hidden);
+        }
+        function getSelectedMails() {
+            return getAllMails().filter(mail => {
+                const cb = mail.querySelector('.mail-check');
+                return cb && cb.checked;
+            });
+        }
 
+        function setText(selectorOrId, value, isSelector) {
+            const el = isSelector ? document.querySelector(selectorOrId) : document.getElementById(selectorOrId);
+            if (el) el.textContent = value;
+        }
 
-            /* ---------- 3. Filtreleme ve arama ---------- */
-            function applyFilters() {
-                const term = inboxSearch.value.trim().toLocaleLowerCase('tr');
-                let visibleCount = 0;
+        function getAntiForgeryToken() {
+            const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+            return tokenInput ? tokenInput.value : '';
+        }
 
-                getAllMails().forEach(function (mail) {
-                    // Filtre sekmesine göre kontrol
-                    let matchesFilter = true;
-                    if (activeFilter === 'unread')     matchesFilter = mail.dataset.read === 'false';
-                    if (activeFilter === 'starred')    matchesFilter = mail.dataset.starred === 'true';
-                    if (activeFilter === 'attachment') matchesFilter = mail.dataset.attachment === 'true';
+        function updateCounts() {
+            const mails = getAllMails();
+            const total = mails.length;
+            const unread = mails.filter(m => m.dataset.read === 'false').length;
+            const starred = mails.filter(m => m.dataset.starred === 'true').length;
 
-                    // Gönderen, konu ve önizleme içinde arama
-                    const text = (
-                        mail.querySelector('.mail-sender').textContent + ' ' +
-                        mail.querySelector('.mail-subject').textContent + ' ' +
-                        mail.querySelector('.mail-preview').textContent
-                    ).toLocaleLowerCase('tr');
-                    const matchesSearch = text.includes(term);
+            setText('totalCount', total);
+            setText('footerTotal', total);
+            setText('unreadCount', unread);
 
-                    mail.hidden = !(matchesFilter && matchesSearch);
-                    if (!mail.hidden) visibleCount++;
-                });
+            setText('[data-count="all"]', total, true);
+            setText('[data-count="unread"]', unread, true);
+            setText('[data-count="starred"]', starred, true);
+        }
 
-                mailEmpty.hidden = visibleCount > 0;
-                updateSelection();
-            }
+        function applyFilters() {
+            const term = inboxSearch ? inboxSearch.value.trim().toLocaleLowerCase('tr') : '';
+            let visibleCount = 0;
 
-            document.querySelectorAll('.inbox-filter').forEach(function (button) {
-                button.addEventListener('click', function () {
-                    document.querySelectorAll('.inbox-filter').forEach(b => b.classList.remove('active'));
-                    button.classList.add('active');
-                    activeFilter = button.dataset.filter;
-                    applyFilters();
-                });
+            getAllMails().forEach(function (mail) {
+                let matchesFilter = true;
+                if (activeFilter === 'unread') matchesFilter = mail.dataset.read === 'false';
+                if (activeFilter === 'starred') matchesFilter = mail.dataset.starred === 'true';
+
+                const senderEl = mail.querySelector('.mail-sender');
+                const senderEmail = senderEl ? (senderEl.getAttribute('title') || '') : '';
+                const text = (
+                    (senderEl ? senderEl.textContent : '') + ' ' +
+                    senderEmail + ' ' +
+                    (mail.querySelector('.mail-subject')?.textContent || '') + ' ' +
+                    (mail.querySelector('.mail-preview')?.textContent || '')
+                ).toLocaleLowerCase('tr');
+
+                const matchesSearch = text.includes(term);
+
+                mail.hidden = !(matchesFilter && matchesSearch);
+                if (!mail.hidden) visibleCount++;
             });
 
+            if (mailEmpty) mailEmpty.hidden = visibleCount > 0;
+            updateSelection();
+        }
+
+        document.querySelectorAll('.inbox-filter').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.querySelectorAll('.inbox-filter').forEach(b => b.classList.remove('active'));
+                button.classList.add('active');
+                activeFilter = button.dataset.filter;
+                applyFilters();
+            });
+        });
+
+        if (inboxSearch) {
             inboxSearch.addEventListener('input', applyFilters);
+        }
 
+        function updateSelection() {
+            if (!selectAll || !inboxToolbar || !selectionInfo) return;
 
-            /* ---------- 4. Seçim ve tümünü seç ---------- */
-            function updateSelection() {
-                const visible = getVisibleMails();
-                const selected = getSelectedMails();
+            const visible = getVisibleMails();
+            const selected = getSelectedMails();
 
-                getAllMails().forEach(function (mail) {
-                    mail.classList.toggle('is-selected', mail.querySelector('.mail-check').checked);
-                });
+            getAllMails().forEach(function (mail) {
+                const cb = mail.querySelector('.mail-check');
+                if (cb) mail.classList.toggle('is-selected', cb.checked);
+            });
 
-                const allVisibleSelected = visible.length > 0 &&
-                    visible.every(mail => mail.querySelector('.mail-check').checked);
+            const allVisibleSelected = visible.length > 0 &&
+                visible.every(mail => mail.querySelector('.mail-check')?.checked);
 
-                selectAll.checked = allVisibleSelected;
-                selectAll.indeterminate = selected.length > 0 && !allVisibleSelected;
+            selectAll.checked = allVisibleSelected;
+            selectAll.indeterminate = selected.length > 0 && !allVisibleSelected;
 
-                inboxToolbar.classList.toggle('has-selection', selected.length > 0);
-                selectionInfo.textContent = selected.length > 0 ? selected.length + ' mesaj seçildi' : '';
-            }
+            inboxToolbar.classList.toggle('has-selection', selected.length > 0);
+            selectionInfo.textContent = selected.length > 0 ? selected.length + ' mesaj seçildi' : '';
+        }
 
+        if (selectAll) {
             selectAll.addEventListener('change', function () {
                 getVisibleMails().forEach(function (mail) {
-                    mail.querySelector('.mail-check').checked = selectAll.checked;
+                    const cb = mail.querySelector('.mail-check');
+                    if (cb) cb.checked = selectAll.checked;
                 });
                 updateSelection();
             });
+        }
 
-            mailList.addEventListener('change', function (event) {
-                if (event.target.classList.contains('mail-check')) updateSelection();
-            });
+        mailList.addEventListener('change', function (event) {
+            if (event.target.classList.contains('mail-check')) updateSelection();
+        });
 
+        /* ---------- 3. Yıldızlama (Gerçek AJAX POST -> SQL Server) ---------- */
+        mailList.addEventListener('click', async function (event) {
+            const starBtn = event.target.closest('.mail-star');
+            if (!starBtn) return;
 
-            /* ---------- 5. Yıldız ve mesaj açma ---------- */
-            mailList.addEventListener('click', function (event) {
-                const mail = event.target.closest('.mail-item');
-                if (!mail) return;
+            event.preventDefault();
+            const mail = starBtn.closest('.mail-item');
+            const id = starBtn.dataset.id;
+            const scope = starBtn.dataset.scope || 'inbox';
 
-                // Yıldıza tıklandı
-                if (event.target.closest('.mail-star')) {
-                    const isStarred = mail.dataset.starred === 'true';
-                    mail.dataset.starred = isStarred ? 'false' : 'true';
-                    const icon = mail.querySelector('.mail-star i');
-                    icon.className = isStarred ? 'bi bi-star' : 'bi bi-star-fill';
-                    updateCounts();
-                    applyFilters();
-                    return;
-                }
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('scope', scope);
+            formData.append('__RequestVerificationToken', getAntiForgeryToken());
 
-                // Mesaja tıklandı: demo olarak okundu yapılır.
-                // MVC'de bu bağlantı /Mail/Detail/{id} sayfasına gidecek.
-                if (event.target.closest('.mail-body')) {
-                    event.preventDefault();
-                    mail.dataset.read = 'true';
-                    updateCounts();
-                    applyFilters();
-                }
-            });
-
-
-            /* ---------- 6. Okundu / okunmadı işaretle ---------- */
-            function setReadState(isRead) {
-                const selected = getSelectedMails();
-                if (selected.length === 0) return;
-
-                selected.forEach(function (mail) {
-                    mail.dataset.read = isRead ? 'true' : 'false';
-                    mail.querySelector('.mail-check').checked = false;
+            try {
+                const response = await fetch('/Message/ToggleStar', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
                 });
+
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!data.success) return;
+
+                if (removeOnUnstar && !data.isStarred) {
+                    mail.remove();
+                } else {
+                    mail.dataset.starred = data.isStarred ? 'true' : 'false';
+                    const icon = starBtn.querySelector('i');
+                    if (icon) icon.className = data.isStarred ? 'bi bi-star-fill' : 'bi bi-star';
+                    starBtn.title = data.isStarred ? 'Yıldızı kaldır' : 'Yıldızla';
+                }
+
+                setText('sidebarStarredCount', data.starredCount);
                 updateCounts();
                 applyFilters();
+            } catch (err) {
+                console.error('Yıldız güncelleme hatası:', err);
             }
+        });
 
-            document.getElementById('markReadBtn').addEventListener('click', () => setReadState(true));
-            document.getElementById('markUnreadBtn').addEventListener('click', () => setReadState(false));
+        /* ---------- 4. Toplu Okundu / Okunmadı ve Çöp Kutusu (Gerçek POST) ---------- */
+        function submitBulkForm(formId, ids) {
+            const form = document.getElementById(formId);
+            if (!form || ids.length === 0) return;
 
+            form.querySelectorAll('input[name="ids"]').forEach(el => el.remove());
+            ids.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = id;
+                form.appendChild(input);
+            });
+            form.submit();
+        }
 
-            /* ---------- 7. Silme (onaylı demo) ---------- */
-            const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
-            const appToast = new bootstrap.Toast(document.getElementById('appToast'), { delay: 2500 });
+        document.getElementById('markReadBtn')?.addEventListener('click', function () {
+            const ids = getSelectedMails().map(m => m.dataset.id);
+            if (ids.length === 0) return;
+            const valInput = document.getElementById('bulkReadValue');
+            if (valInput) valInput.value = 'true';
+            submitBulkForm('bulkReadForm', ids);
+        });
 
-            function showToast(message) {
-                document.getElementById('appToastText').textContent = message;
-                appToast.show();
+        document.getElementById('markUnreadBtn')?.addEventListener('click', function () {
+            const ids = getSelectedMails().map(m => m.dataset.id);
+            if (ids.length === 0) return;
+            const valInput = document.getElementById('bulkReadValue');
+            if (valInput) valInput.value = 'false';
+            submitBulkForm('bulkReadForm', ids);
+        });
+
+        document.getElementById('deleteBtn')?.addEventListener('click', function () {
+            const ids = getSelectedMails().map(m => m.dataset.id);
+            if (ids.length === 0) return;
+            if (confirm(`${ids.length} mesaj çöp kutusuna taşınacak. Devam edilsin mi?`)) {
+                submitBulkForm('bulkTrashForm', ids);
             }
-
-            document.getElementById('deleteBtn').addEventListener('click', function () {
-                const count = getSelectedMails().length;
-                if (count === 0) return;
-                document.getElementById('deleteCount').textContent = count;
-                deleteModal.show();
-            });
-
-            document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
-                const selected = getSelectedMails();
-                selected.forEach(mail => mail.remove());
-                deleteModal.hide();
-                updateCounts();
-                applyFilters();
-                showToast(selected.length + ' mesaj Çöp Kutusu\'na taşındı.');
-            });
-
-
-            /* ---------- 8. Yenile ---------- */
-            document.getElementById('refreshBtn').addEventListener('click', function () {
-                const button = this;
-                button.classList.add('is-spinning');
-                setTimeout(() => button.classList.remove('is-spinning'), 600);
-                showToast('Gelen kutusu güncel.');
-            });
-    </script>
+        });
+    })();
+</script>

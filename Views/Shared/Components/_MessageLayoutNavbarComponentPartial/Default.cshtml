@@ -1,47 +1,63 @@
-﻿
- <!-- =================================================
-             _Navbar.cshtml
-             ================================================= -->
-        <header class="app-navbar">
-            <button type="button" class="icon-btn" id="sidebarToggle" aria-label="Menüyü aç/kapat">
-                <i class="bi bi-layout-sidebar"></i>
+﻿@{
+    var fullName = ViewBag.FullName as string ?? "Kullanıcı";
+    var email = ViewBag.Email as string ?? "";
+    var imageUrl = ViewBag.ImageUrl as string;
+    var initials = ViewBag.Initials as string ?? "?";
+}
+
+<!-- =================================================
+     _Navbar.cshtml
+     ================================================= -->
+<header class="app-navbar">
+    <button type="button" class="icon-btn" id="sidebarToggle" aria-label="Menüyü aç/kapat">
+        <i class="bi bi-layout-sidebar"></i>
+    </button>
+
+    <form class="navbar-search" role="search" asp-controller="Message" asp-action="Inbox" method="get">
+        <i class="bi bi-search"></i>
+        <input type="search" name="search" value="@Context.Request.Query["search"]" placeholder="Gönderen, konu veya içerik ara…" aria-label="Genel arama">
+    </form>
+
+    <div class="navbar-actions">
+        <a asp-controller="Dashboard" asp-action="Index" class="icon-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Dashboard" aria-label="Dashboard">
+            <i class="bi bi-grid"></i>
+        </a>
+
+        <span class="navbar-divider"></span>
+
+        <div class="dropdown">
+            <button type="button" class="user-toggle dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="user-avatar" style="overflow:hidden;">
+                    @if (!string.IsNullOrWhiteSpace(imageUrl))
+                    {
+                        <img src="@imageUrl" alt="@fullName" style="width:100%; height:100%; object-fit:cover;" />
+                    }
+                    else
+                    {
+                        @initials
+                    }
+                </span>
+                <span class="d-none d-md-block">
+                    <span class="user-name">@fullName</span>
+                    <span class="user-email">@email</span>
+                </span>
+                <i class="bi bi-chevron-down d-none d-md-inline"></i>
             </button>
-
-            <form class="navbar-search" role="search" action="#">
-                <i class="bi bi-search"></i>
-                <input type="search" placeholder="Mesaj, kişi veya dosya ara…" aria-label="Genel arama">
-            </form>
-
-            <div class="navbar-actions">
-                <button type="button" class="icon-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Bildirimler" aria-label="Bildirimler">
-                    <i class="bi bi-bell"></i>
-                    <span class="notify-dot"></span>
-                </button>
-                <button type="button" class="icon-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Yardım" aria-label="Yardım">
-                    <i class="bi bi-question-circle"></i>
-                </button>
-
-                <span class="navbar-divider"></span>
-
-                <div class="dropdown">
-                    <button type="button" class="user-toggle dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="user-avatar">AY</span>
-                        <span class="d-none d-md-block">
-                            <span class="user-name">Ahmet Yılmaz</span>
-                            <span class="user-email">ahmet.yilmaz@ornek.com</span>
-                        </span>
-                        <i class="bi bi-chevron-down d-none d-md-inline"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li class="dropdown-header-user">
-                            <span class="user-name">Ahmet Yılmaz</span>
-                            <span class="user-email">ahmet.yilmaz@ornek.com</span>
-                        </li>
-                        <li><a class="dropdown-item" href="#"><i class="bi bi-person"></i>Profilim</a></li>
-                        <li><a class="dropdown-item" href="#"><i class="bi bi-gear"></i>Ayarlar</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item item-logout" href="#"><i class="bi bi-box-arrow-right"></i>Çıkış Yap</a></li>
-                    </ul>
-                </div>
-            </div>
-        </header>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li class="dropdown-header-user">
+                    <span class="user-name">@fullName</span>
+                    <span class="user-email">@email</span>
+                </li>
+                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index"><i class="bi bi-person"></i>Profilim</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <form asp-controller="Login" asp-action="Logout" method="post" class="m-0">
+                        <button type="submit" class="dropdown-item item-logout">
+                            <i class="bi bi-box-arrow-right"></i>Çıkış Yap
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</header>

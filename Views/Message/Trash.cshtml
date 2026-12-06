@@ -1,0 +1,187 @@
+@using System.Globalization
+@using MYAcademy_IdentityEmailProject.Models
+@model List<UserMessageItemViewModel>
+
+@{
+    ViewData["Title"] = "Çöp Kutusu";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var tr = new CultureInfo("tr-TR");
+    var totalCount = (int)(ViewBag.TotalCount ?? Model?.Count ?? 0);
+    var visibleCount = Model?.Count ?? 0;
+    var currentSearch = ViewBag.Search as string ?? string.Empty;
+}
+
+@functions {
+    private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+    private static readonly string[] AvatarClasses =
+        { "avatar-sage", "avatar-mist", "avatar-sand", "avatar-peach", "avatar-stone", "avatar-rose" };
+
+    public string Initials(string name)
+    {
+        var parts = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "?";
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper(Tr);
+        return (parts[0][0].ToString() + parts[^1][0]).ToUpper(Tr);
+    }
+
+    public string AvatarClass(string? email)
+    {
+        var sum = (email ?? "").Sum(c => (int)c);
+        return AvatarClasses[sum % AvatarClasses.Length];
+    }
+
+    public string FormatDate(DateTime date)
+    {
+        var today = DateTime.Today;
+        if (date.Date == today) return date.ToString("HH:mm", Tr);
+        if (date.Date == today.AddDays(-1)) return "Dün";
+        if (date.Year == today.Year) return date.ToString("d MMM", Tr);
+        return date.ToString("d MMM yyyy", Tr);
+    }
+
+    public string Preview(string? text, int max = 120)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        var clean = System.Text.RegularExpressions.Regex.Replace(text, "<.*?>", " ").Trim();
+        return clean.Length <= max ? clean : clean.Substring(0, max).TrimEnd() + "…";
+    }
+}
+
+<style>
+    .trash-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--text-2);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color .15s, color .15s, border-color .15s;
+    }
+
+        .trash-action-btn:hover {
+            background: var(--sage-soft);
+            border-color: var(--sage);
+            color: var(--sage-strong);
+        }
+
+        .trash-action-btn.is-danger:hover {
+            background: #F5DCD6;
+            border-color: #E3B6AC;
+            color: #9E4638;
+        }
+
+    .trash-meta {
+        grid-area: meta;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+</style>
+
+<main class="inbox-container">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>@TempData["SuccessMessage"]</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @if (TempData["InfoMessage"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="bi bi-info-circle-fill"></i>
+            <span>@TempData["InfoMessage"]</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="inbox-header">
+        <div>
+            <h1 class="inbox-title">
+                Çöp Kutusu
+                <span class="inbox-stat"><span id="totalCount">@totalCount</span> mesaj</span>
+            </h1>
+            <p class="inbox-subtitle">Sildiğiniz mesajları geri yükleyebilir veya kalıcı olarak kaldırabilirsiniz. Silme işlemleriniz diğer kullanıcıyı etkilemez.</p>
+        </div>
+    </div>
+
+    <div class="inbox-filter-bar">
+        <div class="inbox-filters" role="tablist">
+            <button type="button" class="inbox-filter active" data-filter="all">
+                Tümü <span class="filter-count" data-count="all">@totalCount</span>
+            </button>
+        </div>
+
+        <form asp-controller="Message" asp-action="Trash" method="get" class="inbox-search">
+            <i class="bi bi-search"></i>
+            <input type="search" id="inboxSearch" name="search" value="@currentSearch" placeholder="Çöp kutusunda ara" aria-label="Çöp kutusunda ara">
+        </form>
+    </div>
+
+    <section class="inbox-panel">
+        <div class="inbox-toolbar" id="inboxToolbar">
+            <a asp-action="Trash" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile" aria-label="Yenile">
+                <i class="bi bi-arrow-clockwise"></i>
+            </a>
+            <div class="toolbar-pagination">
+                <span>@(visibleCount == 0 ? "0" : $"1–{visibleCount}") / @visibleCount</span>
+            </div>
+        </div>
+
+        <ul class="mail-list" id="mailList">
+            @if (Model != null)
+            {
+                foreach (var mail in Model)
+                {
+                    <li class="mail-item" data-id="@mail.MessageId" data-read="true">
+                        <span></span>
+                        <span></span>
+                        <span class="mail-avatar @AvatarClass(mail.CounterpartyEmail)">@Initials(mail.CounterpartyFullName)</span>
+                        <span class="mail-sender" title="@mail.CounterpartyEmail">
+                            <span class="text-muted">@(mail.IsIncoming ? "Gelen:" : "Giden:")</span>
+                            @mail.CounterpartyFullName
+                        </span>
+                        <a asp-controller="Message" asp-action="MessageDetail" asp-route-id="@mail.MessageId" class="mail-body">
+                            <span class="mail-subject">@mail.Subject</span>
+                            <span class="mail-preview">@Preview(mail.MessageDetail)</span>
+                        </a>
+                        <span class="trash-meta">
+                            <form asp-controller="Message" asp-action="RestoreFromTrash" asp-route-id="@mail.MessageId" method="post" class="m-0">
+                                <button type="submit" class="trash-action-btn" title="Geri Yükle">
+                                    <i class="bi bi-arrow-counterclockwise"></i>Geri Yükle
+                                </button>
+                            </form>
+                            <form asp-controller="Message" asp-action="HardDelete" asp-route-id="@mail.MessageId" method="post" class="m-0" onsubmit="return confirm('Bu mesaj sizin için kalıcı olarak silinecek. Emin misiniz?');">
+                                <button type="submit" class="trash-action-btn is-danger" title="Kalıcı Sil">
+                                    <i class="bi bi-x-circle"></i>Kalıcı Sil
+                                </button>
+                            </form>
+                            <time class="mail-date" datetime="@mail.SendDate.ToString("s")" title="@mail.SendDate.ToString("dd MMMM yyyy HH:mm", tr)">@FormatDate(mail.SendDate)</time>
+                        </span>
+                    </li>
+                }
+            }
+        </ul>
+
+        <div class="mail-empty" id="mailEmpty" @(visibleCount == 0 ? "" : "hidden")>
+            <i class="bi bi-trash3"></i>
+            <strong>Çöp kutusu boş</strong>
+            @(totalCount == 0 ? "Silinmiş mesajınız bulunmuyor." : "Aramanızla eşleşen silinmiş mesaj yok.")
+        </div>
+
+        <div class="inbox-footer">
+            <span>Çöp kutusunda <span id="footerTotal">@totalCount</span> mesaj bulunuyor.</span>
+            <span class="d-none d-sm-inline">Silme işlemleri yalnızca sizin hesabınızı etkiler.</span>
+        </div>
+    </section>
+</main>

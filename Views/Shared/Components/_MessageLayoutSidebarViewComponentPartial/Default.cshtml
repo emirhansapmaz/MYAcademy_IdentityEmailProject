@@ -1,77 +1,123 @@
-﻿<!-- =====================================================
-         _Sidebar.cshtml
-         ===================================================== -->
-    <aside class="app-sidebar" id="appSidebar">
+﻿@using MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewComponents
+@{
+    var activeController = ViewBag.ActiveController as string ?? "";
+    var activeAction = ViewBag.ActiveAction as string ?? "";
+    var activeRouteId = ViewBag.ActiveRouteId as string ?? "";
+    var labels = ViewBag.SidebarLabels as List<SidebarLabelItem> ?? new List<SidebarLabelItem>();
 
-        <div class="sidebar-brand">
-            <!-- Logo: zarf + bildirim noktası -->
-            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-                <rect width="32" height="32" rx="8" fill="#4D7A5B" />
-                <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
-                <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="24.5" cy="9.5" r="3.5" fill="#F0C9AE" stroke="#4D7A5B" stroke-width="1.5" />
-            </svg>
-            <div class="sidebar-brand-name">
-                Postane
-                <span class="sidebar-brand-tagline">Kurumsal E-posta</span>
-            </div>
+    string TagColor(string name) => name.Trim().ToLower(new System.Globalization.CultureInfo("tr-TR")) switch
+    {
+        "iş" => "#4D7A5B",
+        "kişisel" => "#D69469",
+        "önemli" => "#C77565",
+        "eğitim" => "#4B6672",
+        "finans" => "#A6822A",
+        "diğer" => "#8A857B",
+        _ => "#6E9B79"
+    };
+}
+
+<!-- =====================================================
+     _Sidebar.cshtml
+     ===================================================== -->
+<aside class="app-sidebar" id="appSidebar">
+
+    <div class="sidebar-brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#4D7A5B" />
+            <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+            <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="24.5" cy="9.5" r="3.5" fill="#F0C9AE" stroke="#4D7A5B" stroke-width="1.5" />
+        </svg>
+        <div class="sidebar-brand-name">
+            Postane
+            <span class="sidebar-brand-tagline">Kurumsal E-posta</span>
         </div>
+    </div>
 
-        <div class="sidebar-compose">
-            <a href="#" class="btn-compose">
-                <i class="bi bi-pencil-square"></i>
-                Yeni Mesaj
-            </a>
-        </div>
+    <div class="sidebar-compose">
+        <a asp-controller="Message" asp-action="CreateMessage" class="btn-compose">
+            <i class="bi bi-pencil-square"></i>
+            Yeni Mesaj
+        </a>
+    </div>
 
-        <nav class="sidebar-nav">
-            <div class="sidebar-heading">Ana Menü</div>
-            <ul class="sidebar-menu">
-                <li><a href="#" class="sidebar-link"><i class="bi bi-grid"></i>Dashboard</a></li>
+    <nav class="sidebar-nav">
+        <div class="sidebar-heading">Ana Menü</div>
+        <ul class="sidebar-menu">
+            <li>
+                <a asp-controller="Dashboard" asp-action="Index" class="sidebar-link @(activeController == "Dashboard" ? "active" : "")">
+                    <i class="bi bi-grid"></i>Dashboard
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Message" asp-action="Inbox" class="sidebar-link @(activeController == "Message" && activeAction == "Inbox" ? "active" : "")">
+                    <i class="bi bi-inbox"></i>Gelen Kutusu
+                    <span class="sidebar-count" id="sidebarUnreadCount">@(ViewBag.UnreadCount ?? 0)</span>
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Message" asp-action="SendBox" class="sidebar-link @(activeController == "Message" && activeAction == "SendBox" ? "active" : "")">
+                    <i class="bi bi-send"></i>Gönderilenler
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Message" asp-action="Drafts" class="sidebar-link @(activeController == "Message" && activeAction == "Drafts" ? "active" : "")">
+                    <i class="bi bi-file-earmark-text"></i>Taslaklar
+                    <span class="sidebar-count" id="sidebarDraftCount">@(ViewBag.DraftCount ?? 0)</span>
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Message" asp-action="Starred" class="sidebar-link @(activeController == "Message" && activeAction == "Starred" ? "active" : "")">
+                    <i class="bi bi-star"></i>Yıldızlı Mesajlar
+                    <span class="sidebar-count" id="sidebarStarredCount">@(ViewBag.StarredCount ?? 0)</span>
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Message" asp-action="Trash" class="sidebar-link @(activeController == "Message" && activeAction == "Trash" ? "active" : "")">
+                    <i class="bi bi-trash3"></i>Çöp Kutusu
+                    <span class="sidebar-count" id="sidebarTrashCount">@(ViewBag.TrashCount ?? 0)</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-heading">Hesap</div>
+        <ul class="sidebar-menu">
+            <li>
+                <a asp-controller="Profile" asp-action="Index" class="sidebar-link @(activeController == "Profile" ? "active" : "")">
+                    <i class="bi bi-person"></i>Profilim
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-heading">Etiketler</div>
+        <ul class="sidebar-menu">
+            @foreach (var label in labels)
+            {
+                bool isLabelActive = activeController == "Message"
+                                     && activeAction == "ByLabel"
+                                     && activeRouteId == label.CategoryId.ToString();
                 <li>
-                    <a href="#" class="sidebar-link active">
-                        <i class="bi bi-inbox"></i>Gelen Kutusu
-                        <span class="sidebar-count" id="sidebarUnreadCount">4</span>
+                    <a asp-controller="Message" asp-action="ByLabel" asp-route-id="@label.CategoryId" class="sidebar-link @(isLabelActive ? "active" : "")">
+                        <i class="bi bi-tag-fill" style="color:@TagColor(label.CategoryName);"></i>
+                        @label.CategoryName
+                        @if (label.Count > 0)
+                        {
+                            <span class="sidebar-count">@label.Count</span>
+                        }
                     </a>
                 </li>
-                <li><a href="#" class="sidebar-link"><i class="bi bi-send"></i>Gönderilenler</a></li>
-                <li>
-                    <a href="#" class="sidebar-link">
-                        <i class="bi bi-file-earmark-text"></i>Taslaklar
-                        <span class="sidebar-count">2</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="sidebar-link">
-                        <i class="bi bi-star"></i>Yıldızlı Mesajlar
-                        <span class="sidebar-count" id="sidebarStarredCount">3</span>
-                    </a>
-                </li>
-                <li><a href="#" class="sidebar-link"><i class="bi bi-trash3"></i>Çöp Kutusu</a></li>
-            </ul>
+            }
+        </ul>
+    </nav>
 
-            <div class="sidebar-heading">Hesap</div>
-            <ul class="sidebar-menu">
-                <li><a href="#" class="sidebar-link"><i class="bi bi-person"></i>Profilim</a></li>
-                <li><a href="#" class="sidebar-link"><i class="bi bi-gear"></i>Ayarlar</a></li>
-            </ul>
-
-            <div class="sidebar-heading">Etiketler</div>
-            <ul class="sidebar-menu">
-                <li><a href="#" class="sidebar-link"><i class="bi bi-tag-fill tag-work"></i>İş</a></li>
-                <li><a href="#" class="sidebar-link"><i class="bi bi-tag-fill tag-personal"></i>Kişisel</a></li>
-                <li><a href="#" class="sidebar-link"><i class="bi bi-tag-fill tag-important"></i>Önemli</a></li>
-            </ul>
-        </nav>
-
-        <div class="sidebar-storage">
-            <div class="storage-title">
-                <span><i class="bi bi-hdd me-1"></i> Depolama</span>
-                <span>%24</span>
-            </div>
-            <div class="storage-bar"><span style="width: 24%;"></span></div>
-            <div class="storage-text">2,4 GB / 10 GB kullanıldı</div>
+    <div class="sidebar-storage">
+        <div class="storage-title">
+            <span><i class="bi bi-envelope-check me-1"></i> Aktif Mesajlar</span>
+            <span>@(ViewBag.TotalActiveMessages ?? 0)</span>
         </div>
-    </aside>
+        <div class="storage-text">Tüm sayaçlar hesabınıza özel dinamik hesaplanır.</div>
+    </div>
+</aside>
 
-    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>

@@ -35,7 +35,6 @@ namespace MYAcademy_IdentityEmailProject.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Email")
@@ -46,7 +45,6 @@ namespace MYAcademy_IdentityEmailProject.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("LockoutEnabled")
@@ -90,6 +88,12 @@ namespace MYAcademy_IdentityEmailProject.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<int?>("ValidCode")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ValidCodeExpireDate")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
@@ -131,12 +135,36 @@ namespace MYAcademy_IdentityEmailProject.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsDeletedByReceiver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeletedBySender")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsHardDeletedByReceiver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsHardDeletedBySender")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStarredByReceiver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStarredBySender")
                         .HasColumnType("bit");
 
                     b.Property<string>("MessageDetail")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ReceiverCategoryId")
+                        .HasColumnType("int");
 
                     b.Property<string>("ReceiverEmail")
                         .IsRequired()
@@ -144,6 +172,9 @@ namespace MYAcademy_IdentityEmailProject.Migrations
 
                     b.Property<DateTime>("SendDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("SenderCategoryId")
+                        .HasColumnType("int");
 
                     b.Property<string>("SenderMail")
                         .IsRequired()

@@ -1,0 +1,334 @@
+@using System.Globalization
+@using MYAcademy_IdentityEmailProject.Models
+@model ProfilePageViewModel
+
+@{
+    ViewData["Title"] = "Profilim";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var tr = new CultureInfo("tr-TR");
+    var fullName = $"{Model.Profile.Name} {Model.Profile.Surname}".Trim();
+    var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length == 0
+        ? "?"
+        : parts.Length == 1
+            ? parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper(tr)
+            : (parts[0][0].ToString() + parts[^1][0]).ToUpper(tr);
+}
+
+<style>
+    .profile-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    .profile-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+    }
+
+    .profile-card-header {
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--border-soft);
+        background: var(--surface-soft);
+    }
+
+    .profile-card-title {
+        margin: 0;
+        font-size: 15.5px;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .profile-card-title i {
+            color: var(--sage-strong);
+        }
+
+    .profile-card-subtitle {
+        margin: 3px 0 0;
+        font-size: 12.5px;
+        color: var(--text-muted);
+    }
+
+    .profile-card-body {
+        padding: 24px;
+    }
+
+    .profile-avatar-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--border-soft);
+    }
+
+    .profile-avatar-preview {
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: var(--peach-soft);
+        color: var(--peach-strong);
+        font-size: 24px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+        border: 2px solid var(--border);
+    }
+
+        .profile-avatar-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .profile-field-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-2);
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .profile-input {
+        width: 100%;
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-soft);
+        font-size: 14px;
+        color: var(--text);
+        transition: border-color .15s, background-color .15s, box-shadow .15s;
+    }
+
+        .profile-input:focus {
+            outline: none;
+            border-color: var(--sage-strong);
+            background: var(--surface);
+            box-shadow: 0 0 0 3px rgba(77, 122, 91, .14);
+        }
+
+        .profile-input[readonly] {
+            background: var(--border-soft);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+    textarea.profile-input {
+        height: auto;
+        min-height: 84px;
+        padding: 10px 12px;
+        resize: vertical;
+    }
+
+    .profile-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--sage-strong);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color .15s;
+    }
+
+        .profile-btn:hover {
+            background: var(--sage-hover);
+            color: #fff;
+        }
+
+    .profile-error {
+        display: block;
+        margin-top: 5px;
+        font-size: 12px;
+        color: #9E4638;
+    }
+
+    .profile-hint {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    .validation-summary-valid {
+        display: none;
+    }
+
+    @@media (max-width: 991.98px) {
+        .profile-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<main class="inbox-container">
+    <div class="inbox-header">
+        <div>
+            <h1 class="inbox-title">Profil Yönetimi</h1>
+            <p class="inbox-subtitle">Hesap bilgilerinizi, profil fotoğrafınızı ve şifrenizi buradan güncelleyebilirsiniz.</p>
+        </div>
+    </div>
+
+    <div class="profile-grid">
+
+        @* SOL KART: Profil Bilgileri & Fotoğraf Yükleme *@
+        <section class="profile-card">
+            <div class="profile-card-header">
+                <h2 class="profile-card-title"><i class="bi bi-person-badge"></i>Hesap Bilgileri</h2>
+                <p class="profile-card-subtitle">Ad, soyad, hakkında ve profil fotoğrafı güncelleme.</p>
+            </div>
+
+            <div class="profile-card-body">
+                @if (TempData["ProfileSuccess"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>@TempData["ProfileSuccess"]</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                    </div>
+                }
+
+                <form asp-action="UpdateProfile" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 mb-3"></div>
+
+                    <div class="profile-avatar-row">
+                        <div class="profile-avatar-preview" id="avatarPreviewBox">
+                            @if (!string.IsNullOrWhiteSpace(Model.Profile.CurrentImageUrl))
+                            {
+                                <img src="@Model.Profile.CurrentImageUrl" alt="@fullName" id="avatarPreviewImg" />
+                            }
+                            else
+                            {
+                                <span id="avatarPreviewInitials">@initials</span>
+                            }
+                        </div>
+                        <div class="flex-grow-1">
+                            <label asp-for="Profile.ProfileImage" class="profile-field-label">Profil Fotoğrafı</label>
+                            <input asp-for="Profile.ProfileImage" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" id="profileImageInput" />
+                            <div class="profile-hint">JPG, PNG veya WEBP — en fazla 2 MB.</div>
+                            <span asp-validation-for="Profile.ProfileImage" class="profile-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Profile.Name" class="profile-field-label"></label>
+                            <input asp-for="Profile.Name" class="profile-input" />
+                            <span asp-validation-for="Profile.Name" class="profile-error"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Profile.Surname" class="profile-field-label"></label>
+                            <input asp-for="Profile.Surname" class="profile-input" />
+                            <span asp-validation-for="Profile.Surname" class="profile-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label class="profile-field-label">Kullanıcı Adı</label>
+                            <input type="text" value="@Model.Profile.UserName" class="profile-input" readonly />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="profile-field-label">E-posta Adresi</label>
+                            <input type="email" value="@Model.Profile.Email" class="profile-input" readonly />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Profile.Description" class="profile-field-label">Hakkında (Opsiyonel)</label>
+                        <textarea asp-for="Profile.Description" class="profile-input" placeholder="Kendiniz hakkında kısa bir not…"></textarea>
+                        <span asp-validation-for="Profile.Description" class="profile-error"></span>
+                    </div>
+
+                    <button type="submit" class="profile-btn">
+                        <i class="bi bi-check2-circle"></i>
+                        Bilgileri Güncelle
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        @* SAĞ KART: Şifre Değiştirme *@
+        <section class="profile-card">
+            <div class="profile-card-header">
+                <h2 class="profile-card-title"><i class="bi bi-shield-lock"></i>Şifre Değiştir</h2>
+                <p class="profile-card-subtitle">Hesap güvenliğiniz için güçlü bir şifre belirleyin.</p>
+            </div>
+
+            <div class="profile-card-body">
+                @if (TempData["PasswordSuccess"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>@TempData["PasswordSuccess"]</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                    </div>
+                }
+
+                <form asp-action="ChangePassword" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Password.CurrentPassword" class="profile-field-label"></label>
+                        <input asp-for="Password.CurrentPassword" type="password" class="profile-input" autocomplete="current-password" />
+                        <span asp-validation-for="Password.CurrentPassword" class="profile-error"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password.NewPassword" class="profile-field-label"></label>
+                        <input asp-for="Password.NewPassword" type="password" class="profile-input" autocomplete="new-password" />
+                        <span asp-validation-for="Password.NewPassword" class="profile-error"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password.ConfirmNewPassword" class="profile-field-label"></label>
+                        <input asp-for="Password.ConfirmNewPassword" type="password" class="profile-input" autocomplete="new-password" />
+                        <span asp-validation-for="Password.ConfirmNewPassword" class="profile-error"></span>
+                    </div>
+
+                    <div class="profile-hint mb-4">
+                        <i class="bi bi-info-circle me-1"></i>
+                        En az 6 karakter; büyük harf, küçük harf, rakam ve özel karakter içermelidir.
+                    </div>
+
+                    <button type="submit" class="profile-btn">
+                        <i class="bi bi-key"></i>
+                        Şifreyi Değiştir
+                    </button>
+                </form>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<script>
+    // Seçilen profil fotoğrafını kaydetmeden önce anında önizleme
+    document.getElementById('profileImageInput')?.addEventListener('change', function (e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            const box = document.getElementById('avatarPreviewBox');
+            if (box) {
+                box.innerHTML = `<img src="${ev.target.result}" alt="Önizleme" />`;
+            }
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
