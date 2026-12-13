@@ -1,10 +1,11 @@
 ﻿@model MYAcademy_IdentityEmailProject.Models.UserLoginViewModel
 @{
     Layout = null;
+    var transitionEffect = TempData["TransitionEffect"] as string ?? "";
 }
 
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-postane-transition="@transitionEffect">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -522,8 +523,10 @@
             }
         }
     </style>
+    <link href="~/css/postane-transitions.css" rel="stylesheet" asp-append-version="true" />
 </head>
-<body>
+<body data-postane-transition="@transitionEffect">
+    <script src="~/js/postane-transitions.js" asp-append-version="true"></script>
     <div class="auth-canvas">
 
         <!-- Arka Plan Görseli (Soldan sağa saydamdan opağa pürüzsüz geçiş) -->

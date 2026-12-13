@@ -9,7 +9,6 @@ using MYAcademy_IdentityEmailProject.Models;
 
 namespace MYAcademy_IdentityEmailProject.Controllers
 {
-    // Madde 14 — Aktif kullanıcıya özel dinamik istatistikler ve son 7 günlük mesaj trafiği
     [Authorize]
     public class DashboardController : Controller
     {
@@ -35,7 +34,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             var userEmail = currentUser.Email;
             var tr = new CultureInfo("tr-TR");
 
-            // Aktif kullanıcıyla ilgili tüm mesajları tek sorguda çekip tüm istatistikleri tutarlı biçimde hesaplıyoruz
             var userMessages = await _context.Messages
                 .Where(x => x.ReceiverEmail == userEmail || x.SenderMail == userEmail)
                 .ToListAsync();
@@ -70,7 +68,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 ))
                 .ToList();
 
-            // Son 7 gün (bugün dahil) gelen & gönderilen mesaj trafiği
             var today = DateTime.Today;
             var labels = new List<string>();
             var incomingSeries = new List<int>();
@@ -85,7 +82,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 outgoingSeries.Add(sentMessages.Count(m => m.SendDate.Date == day));
             }
 
-            // Kullanıcıya özel 6 etiket dağılımı
             var allCategories = await _context.Categories.ToListAsync();
             var categoryMap = allCategories.ToDictionary(c => c.CategoryId, c => c.CategoryName);
             var orderedCategories = OrderedLabelNames
@@ -105,7 +101,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 ))
             }).ToList();
 
-            // Son gelen 5 mesaj (gönderenlerin gerçek Ad Soyad bilgisiyle)
             var recentRaw = inboxMessages.Take(5).ToList();
             var recentEmails = recentRaw
                 .Select(m => m.SenderMail)

@@ -1,0 +1,833 @@
+/* ============================================================================
+   POSTANE — SAYFA GEÇİŞ VE GERÇEKÇİ ZARF ANİMASYON SİSTEMİ
+   Tamamen izole ve tek adımda geri alınabilir modül.
+   Sahne 1: Login -> Inbox (Mühürlü Zarf Açılışı & Ekranın İçinden Büyümesi)
+   Sahne 2: CreateMessage -> SendBox (Mektubun Zarfa Girip Uçması)
+   Sahne 3: Klasörler Arası Geçiş (Hafif Kağıt Akışı + View Transitions)
+   Sahne 4: Logout -> SignIn (Uygulamanın Zarfa Kapanıp Girişe Dönmesi)
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   SAHNE 3: Modern Cross-Document View Transitions (Chrome / Edge)
+   Not: @view-transition kuralı yalnızca zarf animasyonu OLMAYAN normal klasör
+   geçişlerinde Layout tarafından aktif edilir; böylece Login -> Inbox veya
+   Gönder -> SendBox anında Sidebar/Navbar asla zarfın önüne geçmez.
+   ---------------------------------------------------------------------------- */
+body:not([data-postane-transition="envelope-open"]):not([data-postane-transition="envelope-sent"]):not([data-postane-transition="envelope-logout"]) .app-sidebar {
+    view-transition-name: postane-sidebar;
+}
+
+body:not([data-postane-transition="envelope-open"]):not([data-postane-transition="envelope-sent"]):not([data-postane-transition="envelope-logout"]) .app-navbar {
+    view-transition-name: postane-navbar;
+}
+
+::view-transition-old(postane-sidebar),
+::view-transition-new(postane-sidebar),
+::view-transition-old(postane-navbar),
+::view-transition-new(postane-navbar) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+    animation: postaneRootOut 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+    animation: postaneRootIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes postaneRootOut {
+    from { opacity: 1; }
+    to   { opacity: 0.92; }
+}
+
+@keyframes postaneRootIn {
+    from { opacity: 0.72; }
+    to   { opacity: 1; }
+}
+
+/* Klasör içeriği yumuşak kağıt akışı (tüm tarayıcılar için yedek + incelik) */
+body.postane-paper-ready .app-main > :not(.app-navbar) {
+    animation: postanePaperGlide 230ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes postanePaperGlide {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ----------------------------------------------------------------------------
+   ZERO-FLASH KORUMASI (t = 0ms'de sayfa asla zarftan önce görünmez!)
+   Hem <html> hem <body> üzerinde tanımlı olduğu için ilk pikselden itibaren aktif olur.
+   ---------------------------------------------------------------------------- */
+html[data-postane-transition="envelope-open"],
+html[data-postane-transition="envelope-sent"],
+html[data-postane-transition="envelope-logout"],
+html[data-postane-transition="envelope-open"] body,
+html[data-postane-transition="envelope-sent"] body,
+html[data-postane-transition="envelope-logout"] body {
+    background: #EFEAE0 !important;
+    overflow: hidden;
+}
+
+html[data-postane-transition="envelope-open"]:not(.postane-reveal-ready) .app-sidebar,
+html[data-postane-transition="envelope-open"]:not(.postane-reveal-ready) .app-main,
+html[data-postane-transition="envelope-sent"]:not(.postane-reveal-ready) .app-sidebar,
+html[data-postane-transition="envelope-sent"]:not(.postane-reveal-ready) .app-main,
+html[data-postane-transition="envelope-logout"]:not(.postane-reveal-ready) .auth-canvas {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+html[data-postane-transition="envelope-open"]::before,
+html[data-postane-transition="envelope-sent"]::before,
+html[data-postane-transition="envelope-logout"]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: radial-gradient(circle at 50% 46%, #FBF9F4 0%, #EFEAE0 68%, #E4DDD0 100%);
+    pointer-events: none;
+    animation: postaneFailSafeClear 1.45s ease forwards;
+}
+
+html.postane-transition-mounted::before {
+    display: none !important;
+    animation: none !important;
+}
+
+@keyframes postaneFailSafeClear {
+    0%, 80% { opacity: 1; }
+    100%    { opacity: 0; visibility: hidden; }
+}
+
+/* Sahne 1'de gerçek Inbox tam mektup zarftan çıkıp büyürken ortaya çıkıp ekrana oturur */
+html.postane-reveal-app.postane-reveal-ready .app-sidebar,
+html.postane-reveal-app.postane-reveal-ready .app-main {
+    animation: postaneAppSettle 520ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+@keyframes postaneAppSettle {
+    from {
+        opacity: 0;
+        transform: scale(0.955);
+        filter: blur(2px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0);
+    }
+}
+
+/* Sahne 2 ve 4B varışında arka sayfanın yumuşak açılışı */
+html.postane-reveal-soft.postane-reveal-ready .app-sidebar,
+html.postane-reveal-soft.postane-reveal-ready .app-main,
+html.postane-reveal-soft.postane-reveal-ready .auth-canvas {
+    animation: postaneSoftReveal 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes postaneSoftReveal {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* Sahne 4 çıkış anında mevcut ekran yumuşakça zarfa doğru çekilir */
+body.postane-closing-app .app-sidebar,
+body.postane-closing-app .app-main {
+    transition: transform 340ms cubic-bezier(0.4, 0, 0.2, 1), opacity 300ms ease, filter 300ms ease;
+    transform: scale(0.95);
+    opacity: 0.25;
+    filter: blur(2px);
+}
+
+/* ============================================================================
+   GERÇEKÇİ 3D POSTANE ZARF SAHNESİ
+   ============================================================================ */
+.postane-env-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(circle at 50% 45%, rgba(255, 253, 249, 0.96) 0%, rgba(242, 237, 227, 0.98) 58%, rgba(227, 220, 206, 1) 100%);
+    perspective: 1450px;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* İnce kağıt ortam dokusu */
+.postane-env-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.35;
+    background-image: radial-gradient(rgba(77, 122, 91, 0.06) 1px, transparent 0);
+    background-size: 24px 24px;
+}
+
+/* Zemin gölgesi (zarfın altındaki yumuşak masa gölgesi) */
+.postane-env-shadow {
+    position: absolute;
+    width: 390px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(42, 41, 37, 0.24) 0%, rgba(42, 41, 37, 0.08) 48%, transparent 74%);
+    transform: translateY(144px);
+    filter: blur(8px);
+    pointer-events: none;
+}
+
+/* Zarf ana 3D gövdesi */
+.postane-env-wrap {
+    position: relative;
+    width: 368px;
+    height: 240px;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+}
+
+/* Zarf arka duvarı + lüks adaçayı çizgili iç astar */
+.postane-env-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    background:
+        repeating-linear-gradient(
+            135deg,
+            #4D7A5B 0px,
+            #4D7A5B 5px,
+            #578666 5px,
+            #578666 10px
+        );
+    box-shadow:
+        0 28px 64px rgba(42, 41, 37, 0.20),
+        0 8px 20px rgba(42, 41, 37, 0.10),
+        inset 0 0 0 8px #EAE2D3,
+        inset 0 2px 14px rgba(26, 44, 32, 0.32);
+    border: 1px solid #D5CBB7;
+    overflow: hidden;
+}
+
+/* Zarf iç duvarına hafif kağıt gren katmanı */
+.postane-env-back::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(22, 36, 27, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(22, 36, 27, 0.16) 100%);
+    pointer-events: none;
+}
+
+/* Zarfın içindeki mektup / uygulama ekranı kağıdı */
+.postane-env-letter {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 14px;
+    height: 212px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #FBFAF7 100%);
+    border-radius: 10px;
+    border: 1px solid #E3DED3;
+    box-shadow:
+        0 12px 30px rgba(42, 41, 37, 0.14),
+        0 2px 6px rgba(42, 41, 37, 0.06);
+    z-index: 2;
+    overflow: hidden;
+    will-change: transform, border-radius, opacity;
+}
+
+/* Mektup kağıdının üst Postane şeridi ve gerçekçi mini arayüz önizlemesi */
+.postane-letter-bar {
+    height: 30px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #ECE7DC;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.postane-letter-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #2A2925;
+    letter-spacing: -0.01em;
+}
+
+.postane-letter-logo {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: #4D7A5B;
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.postane-letter-pill {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #4D7A5B;
+    background: #E1ECE3;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.postane-letter-body {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    height: calc(100% - 30px);
+    background: #F6F4EF;
+}
+
+.postane-letter-side {
+    background: #EFEBE3;
+    border-right: 1px solid #E3DED3;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.postane-letter-side span {
+    display: block;
+    height: 7px;
+    border-radius: 4px;
+    background: #DDD6C8;
+}
+
+.postane-letter-side span.is-btn {
+    height: 14px;
+    background: #4D7A5B;
+    margin-bottom: 3px;
+}
+
+.postane-letter-side span.is-active {
+    background: #C7DBCC;
+}
+
+.postane-letter-main {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.postane-letter-row {
+    background: #FFFFFF;
+    border: 1px solid #EAE4D8;
+    border-radius: 6px;
+    padding: 7px 9px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.postane-letter-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #E1ECE3;
+    flex-shrink: 0;
+}
+
+.postane-letter-avatar.peach {
+    background: #FBEADF;
+}
+
+.postane-letter-lines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.postane-letter-lines i {
+    display: block;
+    height: 5px;
+    border-radius: 3px;
+    background: #D8D1C4;
+    font-style: normal;
+}
+
+.postane-letter-lines i.strong {
+    width: 44%;
+    background: #9B958A;
+}
+
+.postane-letter-lines i.soft {
+    width: 82%;
+    background: #E8E2D6;
+}
+
+/* Gönderim modu mektup içeriği (Sahne 2) */
+.postane-letter-compose {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #FFFFFF;
+    height: calc(100% - 30px);
+}
+
+.postane-letter-compose .lc-line {
+    height: 6px;
+    border-radius: 4px;
+    background: #EAE4D8;
+}
+
+.postane-letter-compose .lc-line.head {
+    width: 55%;
+    height: 8px;
+    background: #C9C1B3;
+}
+
+.postane-letter-compose .lc-line.short {
+    width: 72%;
+}
+
+/* Zarf ön cebi: Gerçekçi sol, sağ ve alt katlamalar + gölgeler + keten dokusu */
+.postane-env-pocket {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: 12px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Sol ve sağ iç üçgen katlamalar */
+.postane-env-pocket::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(33.2deg, #F3EEE4 49.6%, rgba(120, 108, 90, 0.14) 50%, transparent 50.6%),
+        linear-gradient(-33.2deg, #EAE3D5 49.6%, rgba(120, 108, 90, 0.14) 50%, transparent 50.6%);
+}
+
+/* Alt ön cep üçgeni + ince ışık kenarı */
+.postane-env-pocket::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 152px;
+    background: linear-gradient(180deg, #FAF7F0 0%, #EFE9DC 62%, #E6DFD0 100%);
+    clip-path: polygon(0 100%, 50% 15%, 100% 100%);
+    filter: drop-shadow(0 -3px 5px rgba(42, 41, 37, 0.08));
+}
+
+/* Kağıt gren dokusu (SVG noise data-URI — dış ağ gerektirmez) */
+.postane-paper-grain {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: 12px;
+    pointer-events: none;
+    opacity: 0.055;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Zarf üst üçgen kapağı (3D çift yüzlü: önü keten kağıt, içi adaçayı çizgili astar!) */
+.postane-env-flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 146px;
+    z-index: 5;
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    transform: rotateX(0deg);
+    will-change: transform;
+}
+
+.postane-env-flap-front,
+.postane-env-flap-inner {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.postane-env-flap-front {
+    background: linear-gradient(180deg, #FCFBF7 0%, #F1ECE1 58%, #E4DCCB 100%);
+    filter: drop-shadow(0 6px 8px rgba(42, 41, 37, 0.14));
+}
+
+/* Kapak açılınca iç yüzündeki adaçayı astarı görünür */
+.postane-env-flap-inner {
+    transform: rotateX(180deg);
+    background:
+        repeating-linear-gradient(
+            135deg,
+            #4D7A5B 0px,
+            #4D7A5B 5px,
+            #5B8B6A 5px,
+            #5B8B6A 10px
+        );
+    box-shadow: inset 0 0 0 6px #EFEAE0;
+}
+
+/* ----------------------------------------------------------------------------
+   GERÇEKÇİ ORGANİK BALMUMU MÜHÜR (Adaçayı Yeşili Kabartmalı Mühür)
+   ---------------------------------------------------------------------------- */
+.postane-wax-seal {
+    position: absolute;
+    left: 50%;
+    top: 126px;
+    width: 66px;
+    height: 66px;
+    margin-left: -33px;
+    margin-top: -33px;
+    z-index: 7;
+    border-radius: 49% 51% 48% 52% / 51% 49% 52% 48%;
+    background:
+        radial-gradient(circle at 32% 28%, #77A986 0%, #568765 34%, #436E50 68%, #2E5039 100%);
+    box-shadow:
+        0 10px 22px rgba(34, 58, 42, 0.36),
+        0 3px 6px rgba(24, 42, 30, 0.24),
+        inset 0 3px 5px rgba(255, 255, 255, 0.32),
+        inset 0 -4px 7px rgba(20, 38, 26, 0.44);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform, opacity;
+}
+
+/* Balmumu mühür iç çember kabartması */
+.postane-wax-seal::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(246, 244, 239, 0.34);
+    box-shadow:
+        inset 0 2px 4px rgba(20, 38, 26, 0.36),
+        0 1px 2px rgba(255, 255, 255, 0.24);
+}
+
+.postane-wax-seal svg {
+    position: relative;
+    z-index: 1;
+    color: rgba(246, 244, 239, 0.92);
+    filter: drop-shadow(0 1px 1px rgba(20, 38, 26, 0.45));
+}
+
+/* Alt bilgi yazısı (çok ince editorial dokunuş) */
+.postane-env-label {
+    margin-top: 34px;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6B675E;
+    opacity: 0;
+}
+
+/* Uçuş hava çizgileri (Sahne 2) */
+.postane-flight-trails {
+    position: absolute;
+    left: -94px;
+    top: 74px;
+    width: 82px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.postane-flight-trails span {
+    display: block;
+    height: 2px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, transparent 0%, rgba(77, 122, 91, 0.55) 100%);
+}
+
+/* ============================================================================
+   SAHNE 1 ANİMASYONU: LOGIN -> INBOX (Mühürlü Zarf Açılışı & Büyüme)
+   ============================================================================ */
+.postane-env-stage.mode-open {
+    animation: postaneStageOpenFade 1.08s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.postane-env-stage.mode-open .postane-env-wrap {
+    animation: postaneOpenWrap 1.08s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.postane-env-stage.mode-open .postane-env-shadow {
+    animation: postaneOpenShadow 1.08s ease forwards;
+}
+
+.postane-env-stage.mode-open .postane-wax-seal {
+    animation: postaneSealBreak 290ms cubic-bezier(0.32, 0, 0.67, 0) 60ms forwards;
+}
+
+.postane-env-stage.mode-open .postane-env-flap {
+    animation: postaneFlapOpen 360ms cubic-bezier(0.4, 0, 0.2, 1) 140ms forwards;
+}
+
+.postane-env-stage.mode-open .postane-env-letter {
+    animation: postaneLetterExpand 700ms cubic-bezier(0.19, 1, 0.22, 1) 330ms forwards;
+}
+
+.postane-env-stage.mode-open .postane-env-label {
+    animation: postaneLabelPulse 780ms ease forwards;
+}
+
+@keyframes postaneStageOpenFade {
+    0%   { opacity: 1; }
+    78%  { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes postaneOpenWrap {
+    0%   { transform: translateY(18px) scale(0.93); opacity: 0.6; }
+    16%  { transform: translateY(0) scale(1); opacity: 1; }
+    64%  { transform: translateY(24px) scale(1.02); opacity: 1; }
+    100% { transform: translateY(40px) scale(1.04); opacity: 1; }
+}
+
+@keyframes postaneOpenShadow {
+    0%   { opacity: 0.4; transform: translateY(150px) scale(0.88); }
+    20%  { opacity: 1; transform: translateY(144px) scale(1); }
+    70%  { opacity: 0.45; transform: translateY(162px) scale(1.1); }
+    100% { opacity: 0; transform: translateY(170px) scale(1.15); }
+}
+
+@keyframes postaneSealBreak {
+    0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+    40%  { transform: scale(1.14) rotate(-7deg); opacity: 0.95; }
+    100% { transform: scale(0.42) rotate(14deg); opacity: 0; }
+}
+
+@keyframes postaneFlapOpen {
+    0%   { transform: rotateX(0deg); z-index: 5; }
+    46%  { transform: rotateX(-92deg); z-index: 1; }
+    100% { transform: rotateX(-178deg); z-index: 1; }
+}
+
+@keyframes postaneLetterExpand {
+    0% {
+        transform: translateY(0) scale(1);
+        z-index: 2;
+        border-radius: 10px;
+    }
+    34% {
+        transform: translateY(-108px) scale(1.06);
+        z-index: 12;
+        border-radius: 10px;
+        box-shadow: 0 28px 60px rgba(42, 41, 37, 0.22);
+    }
+    100% {
+        transform: translateY(-24px) scale(4.6, 4.4);
+        z-index: 12;
+        border-radius: 0px;
+        opacity: 0.96;
+    }
+}
+
+@keyframes postaneLabelPulse {
+    0%   { opacity: 0; transform: translateY(6px); }
+    22%  { opacity: 0.9; transform: translateY(0); }
+    70%  { opacity: 0.85; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-4px); }
+}
+
+/* ============================================================================
+   SAHNE 2 ANİMASYONU: CREATE MESSAGE -> SENDBOX (Zarfa Gir, Mühürlen ve Uç)
+   ============================================================================ */
+.postane-env-stage.mode-sent {
+    animation: postaneStageSendFade 960ms ease forwards;
+}
+
+.postane-env-stage.mode-sent .postane-env-letter {
+    z-index: 12;
+    animation: postaneLetterTuck 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.postane-env-stage.mode-sent .postane-env-flap {
+    transform: rotateX(-176deg);
+    z-index: 1;
+    animation: postaneFlapClose 250ms ease-in-out 260ms forwards;
+}
+
+.postane-env-stage.mode-sent .postane-wax-seal {
+    opacity: 0;
+    transform: scale(1.75);
+    animation: postaneSealStamp 210ms cubic-bezier(0.22, 1.45, 0.36, 1) 450ms forwards;
+}
+
+.postane-env-stage.mode-sent .postane-env-wrap {
+    animation: postaneFlyAway 400ms cubic-bezier(0.55, 0.055, 0.675, 0.19) 560ms forwards;
+}
+
+.postane-env-stage.mode-sent .postane-env-shadow {
+    animation: postaneShadowFly 400ms ease-in 560ms forwards;
+}
+
+.postane-env-stage.mode-sent .postane-flight-trails {
+    animation: postaneTrailsFly 360ms ease 540ms forwards;
+}
+
+.postane-env-stage.mode-sent .postane-env-label {
+    animation: postaneLabelPulse 820ms ease forwards;
+}
+
+@keyframes postaneStageSendFade {
+    0%   { opacity: 1; }
+    84%  { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes postaneLetterTuck {
+    0%   { transform: translateY(-136px) scale(1.22); opacity: 0.95; z-index: 12; }
+    64%  { transform: translateY(-28px) scale(1); opacity: 1; z-index: 2; }
+    100% { transform: translateY(6px) scale(0.98); opacity: 1; z-index: 2; }
+}
+
+@keyframes postaneFlapClose {
+    0%   { transform: rotateX(-176deg); z-index: 1; }
+    48%  { transform: rotateX(-85deg); z-index: 5; }
+    100% { transform: rotateX(0deg); z-index: 5; }
+}
+
+@keyframes postaneSealStamp {
+    0%   { opacity: 0; transform: scale(1.75); }
+    70%  { opacity: 1; transform: scale(0.92); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes postaneFlyAway {
+    0%   { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+    26%  { transform: translate(-26px, 8px) rotate(-5deg) scale(0.97); opacity: 1; }
+    100% { transform: translate(64vw, -16vh) rotate(-13deg) scale(0.72); opacity: 0; }
+}
+
+@keyframes postaneShadowFly {
+    0%   { opacity: 1; transform: translateY(144px) scale(1); }
+    100% { opacity: 0; transform: translate(45vw, 120px) scale(0.45); }
+}
+
+@keyframes postaneTrailsFly {
+    0%   { opacity: 0; transform: translateX(14px); }
+    38%  { opacity: 0.85; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(-28px); }
+}
+
+/* ============================================================================
+   SAHNE 4A: LOGOUT BAŞLANGICI (Uygulama küçülüp zarfa kapanır)
+   ============================================================================ */
+.postane-env-stage.mode-logout-exit {
+    animation: postaneStageFadeIn 180ms ease forwards;
+}
+
+.postane-env-stage.mode-logout-exit .postane-env-letter {
+    z-index: 12;
+    animation: postaneAppFoldIn 340ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.postane-env-stage.mode-logout-exit .postane-env-flap {
+    transform: rotateX(-176deg);
+    z-index: 1;
+    animation: postaneFlapClose 210ms ease-in-out 260ms forwards;
+}
+
+.postane-env-stage.mode-logout-exit .postane-wax-seal {
+    opacity: 0;
+    transform: scale(1.65);
+    animation: postaneSealStamp 170ms cubic-bezier(0.22, 1.45, 0.36, 1) 400ms forwards;
+}
+
+@keyframes postaneStageFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes postaneAppFoldIn {
+    0%   { transform: translateY(-28px) scale(3.6, 3.2); z-index: 12; border-radius: 0; opacity: 0.92; }
+    62%  { transform: translateY(-76px) scale(1.04); z-index: 12; border-radius: 10px; opacity: 1; }
+    100% { transform: translateY(6px) scale(0.98); z-index: 2; border-radius: 10px; opacity: 1; }
+}
+
+/* ============================================================================
+   SAHNE 4B: SIGNIN VARISI (Mühürlü zarf zarifçe eriyip Login ekranını açar)
+   ============================================================================ */
+.postane-env-stage.mode-logout-arrive {
+    animation: postaneStageArriveFade 520ms ease forwards;
+}
+
+.postane-env-stage.mode-logout-arrive .postane-env-wrap {
+    animation: postaneArriveSettle 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.postane-env-stage.mode-logout-arrive .postane-env-shadow {
+    animation: postaneArriveShadow 500ms ease forwards;
+}
+
+@keyframes postaneStageArriveFade {
+    0%, 42% { opacity: 1; }
+    100%    { opacity: 0; }
+}
+
+@keyframes postaneArriveSettle {
+    0%   { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(18px) scale(0.88); opacity: 0; }
+}
+
+@keyframes postaneArriveShadow {
+    0%   { opacity: 0.9; transform: translateY(144px) scale(1); }
+    100% { opacity: 0; transform: translateY(156px) scale(0.75); }
+}
+
+/* ============================================================================
+   RESPONSIVE VE HAREKET HASSASİYETİ (prefers-reduced-motion)
+   ============================================================================ */
+@media (max-width: 575.98px) {
+    .postane-env-wrap {
+        transform: scale(0.78);
+    }
+    .postane-env-shadow {
+        width: 280px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-postane-transition]::before,
+    .postane-env-stage {
+        display: none !important;
+    }
+
+    html[data-postane-transition] .app-sidebar,
+    html[data-postane-transition] .app-main,
+    html[data-postane-transition] .auth-canvas,
+    body.postane-paper-ready .app-main > :not(.app-navbar) {
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        animation: none !important;
+        transition: none !important;
+    }
+}

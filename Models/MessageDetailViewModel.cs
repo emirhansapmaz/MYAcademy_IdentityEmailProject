@@ -1,4 +1,4 @@
-﻿namespace MYAcademy_IdentityEmailProject.Models
+namespace MYAcademy_IdentityEmailProject.Models
 {
     public class MessageDetailViewModel
     {
@@ -20,7 +20,6 @@
         public int? CategoryId { get; set; }
         public string? CategoryName { get; set; }
 
-        // Mesaj aktif kullanıcıya mı geldi (Inbox), yoksa aktif kullanıcı mı gönderdi (SendBox)?
         public bool IsIncoming { get; set; }
     }
 }

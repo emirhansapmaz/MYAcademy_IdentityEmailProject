@@ -2,12 +2,15 @@
 
 @{
     Layout = null;
+    var transitionEffect = TempData["TransitionEffect"] as string ?? "";
+    ViewData["TransitionEffect"] = transitionEffect;
 }
 
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-postane-transition="@transitionEffect">
 @await Component.InvokeAsync("_MessageLayoutStyleComponentPartial"))
-<body>
+<body data-postane-transition="@transitionEffect">
+    <script src="~/js/postane-transitions.js" asp-append-version="true"></script>
 
     @await Component.InvokeAsync("_MessageLayoutSidebarViewComponentPartial"))
 

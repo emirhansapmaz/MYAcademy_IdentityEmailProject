@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,7 +6,6 @@ using MimeKit;
 using MYAcademy_IdentityEmailProject.Entities;
 using MYAcademy_IdentityEmailProject.Models;
 using MailKit.Net.Smtp;
-
 
 namespace MYAcademy_IdentityEmailProject.Controllers
 {
@@ -26,7 +25,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View();
         }
 
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SignUp(UserRegisterViewModel userRegisterViewModel)
@@ -38,7 +36,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             Random random = new Random();
             int validationCode = random.Next(100000, 1000000);
-
 
             AppUser appUser = new AppUser()
             {
@@ -109,14 +106,12 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 return RedirectToAction("SignIn", "Login");
             }
 
-            // Süre sınırı kontrolü
             if (user.ValidCodeExpireDate == null || user.ValidCodeExpireDate < DateTime.UtcNow)
             {
                 ModelState.AddModelError(string.Empty, "Doğrulama kodunun süresi doldu. Lütfen yeni kod isteyin.");
                 return View(model);
             }
 
-            // Kod eşleşme kontrolü
             if (user.ValidCode == null || user.ValidCode.Value.ToString() != model.Code.Trim())
             {
                 ModelState.AddModelError(nameof(model.Code), "Girdiğiniz doğrulama kodu hatalı.");
@@ -177,7 +172,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(ConfirmEmail), new { email });
         }
 
-        // Kullanıcının doğrulama kodu için kalan süreyi saniye cinsinden hesaplar
         private static int GetRemainingSeconds(AppUser? user)
         {
             if (user?.ValidCodeExpireDate == null)
@@ -189,7 +183,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return seconds > 0 ? seconds : 0;
         }
 
-        // Mevcut çalışan MailKit gönderim kodun (SignUp ve ResendCode ortak kullanır)
         private void SendVerificationMail(string fullName, string toEmail, int validationCode)
         {
             MimeMessage mimeMessage = new MimeMessage();

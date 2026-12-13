@@ -1,7 +1,5 @@
 namespace MYAcademy_IdentityEmailProject.Models
 {
-    // Yıldızlı, Çöp Kutusu ve Etiket klasörlerinde hem gelen hem giden mesajları
-    // ortak bir yapıda listelemek için kullanılan ViewModel (Madde 09, 10, 11).
     public class UserMessageItemViewModel
     {
         public int MessageId { get; set; }

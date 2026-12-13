@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Identity;
 
 namespace MYAcademy_IdentityEmailProject.Models
 {
-    // Identity'nin varsayılan İngilizce hata mesajlarını Türkçe ve anlaşılır hale getirir.
     public class CustomIdentityValidator : IdentityErrorDescriber
     {
         public override IdentityError PasswordTooShort(int length) => new()

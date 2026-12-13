@@ -1,10 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace MYAcademy_IdentityEmailProject.Models
 {
     public class CreateMessageViewModel
     {
-        // Mevcut bir taslak düzenleniyorsa ilgili MessageId burada taşınır
         public int? DraftId { get; set; }
 
         [Required(ErrorMessage = "Alıcı e-posta adresi zorunludur.")]

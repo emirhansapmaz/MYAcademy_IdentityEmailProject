@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,14 +8,12 @@ using MYAcademy_IdentityEmailProject.Models;
 
 namespace MYAcademy_IdentityEmailProject.Controllers
 {
-    // Yalnızca oturum açmış kullanıcılar mesaj kutularına erişebilir (Madde 03)
     [Authorize]
     public class MessageController : Controller
     {
         private readonly EmailContext _context;
         private readonly UserManager<AppUser> _userManager;
 
-        // Case Madde 11'de istenen 6 standart etiket sırası
         private static readonly string[] OrderedLabelNames = { "İş", "Kişisel", "Önemli", "Eğitim", "Finans", "Diğer" };
 
         public MessageController(EmailContext context, UserManager<AppUser> userManager)
@@ -24,13 +22,11 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             _userManager = userManager;
         }
 
-        // Yardımcı: Tüm kategorileri tek sorguda ID -> Ad sözlüğü olarak getirir
         private async Task<Dictionary<int, string>> GetCategoryMapAsync()
         {
             return await _context.Categories.ToDictionaryAsync(c => c.CategoryId, c => c.CategoryName);
         }
 
-        // Yardımcı: 6 zorunlu etiketi belirlenen sırada getirir
         private async Task<List<Category>> GetOrderedCategoriesAsync()
         {
             var all = await _context.Categories.ToListAsync();
@@ -41,7 +37,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 .ToList();
         }
 
-        // Yardımcı: Verilen e-posta listesi için tek sorguda Email -> "Ad Soyad" sözlüğü döndürür
         private async Task<Dictionary<string, string>> GetUserNameMapAsync(IEnumerable<string?> emails)
         {
             var distinctEmails = emails
@@ -63,7 +58,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 );
         }
 
-        // Yardımcı: FK kısıtını bozmamak için mevcut geçerli bir varsayılan CategoryId döndürür
         private async Task<int> GetDefaultCategoryIdAsync()
         {
             var other = await _context.Categories.FirstOrDefaultAsync(c => c.CategoryName == "Diğer");
@@ -73,15 +67,11 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return first.CategoryId;
         }
 
-        // =========================================================================
-        // MADDE 04 — GELEN KUTUSU (INBOX)
-        // =========================================================================
         public async Task<IActionResult> Inbox(string? search, string? filter)
         {
             var currentUser = await _userManager.GetUserAsync(User);
             if (currentUser == null) return Challenge();
 
-            // Aktif kullanıcıya gelen, taslak olmayan ve alıcı tarafından silinmemiş mesajlar
             var messages = await _context.Messages
                 .Where(x => x.ReceiverEmail == currentUser.Email
                             && !x.IsDraft
@@ -148,15 +138,11 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View(model);
         }
 
-        // =========================================================================
-        // MADDE 05 — GÖNDERİLENLER (SENDBOX)
-        // =========================================================================
         public async Task<IActionResult> SendBox(string? search, string? filter)
         {
             var currentUser = await _userManager.GetUserAsync(User);
             if (currentUser == null) return Challenge();
 
-            // Aktif kullanıcının gönderdiği, taslak olmayan ve gönderen tarafından silinmemiş mesajlar
             var messages = await _context.Messages
                 .Where(x => x.SenderMail == currentUser.Email
                             && !x.IsDraft
@@ -218,9 +204,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View(model);
         }
 
-        // =========================================================================
-        // MADDE 08 — TASLAKLAR (DRAFTS)
-        // =========================================================================
         [HttpGet]
         public async Task<IActionResult> Drafts(string? search)
         {
@@ -292,9 +275,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(Drafts));
         }
 
-        // =========================================================================
-        // MADDE 09 — YILDIZLI MESAJLAR (STARRED)
-        // =========================================================================
         [HttpGet]
         public async Task<IActionResult> Starred(string? search)
         {
@@ -303,7 +283,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             var userEmail = currentUser.Email!;
 
-            // Aktif kullanıcının yıldızladığı (gelen veya giden), taslak olmayan ve çöp kutusunda olmayan mesajlar
             var messages = await _context.Messages
                 .Where(x => !x.IsDraft && (
                     (x.ReceiverEmail == userEmail && x.IsStarredByReceiver && !x.IsDeletedByReceiver && !x.IsHardDeletedByReceiver) ||
@@ -319,7 +298,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View(model);
         }
 
-        // Yıldız ekleme / kaldırma — hem AJAX (liste satırı) hem normal POST (detay sayfası) destekler
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleStar(int id, string? scope, string? returnUrl)
@@ -360,7 +338,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Liste ekranlarından AJAX ile çağrıldıysa sayfa yenilemeden güncel yıldız sayısını JSON olarak dön
             if (string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase))
             {
                 int starredCount = await _context.Messages.CountAsync(x => !x.IsDraft && (
@@ -378,9 +355,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(MessageDetail), new { id });
         }
 
-        // =========================================================================
-        // MADDE 10 — ÇÖP KUTUSU (SOFT DELETE, RESTORE, HARD DELETE)
-        // =========================================================================
         [HttpGet]
         public async Task<IActionResult> Trash(string? search)
         {
@@ -389,7 +363,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             var userEmail = currentUser.Email!;
 
-            // Yalnızca aktif kullanıcının çöp kutusuna taşıdığı ve kalıcı silmediği mesajlar
             var messages = await _context.Messages
                 .Where(x => !x.IsDraft && (
                     (x.ReceiverEmail == userEmail && x.IsDeletedByReceiver && !x.IsHardDeletedByReceiver) ||
@@ -405,7 +378,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View(model);
         }
 
-        // Tekil mesajı çöp kutusuna taşı (Soft Delete — diğer kullanıcıyı etkilemez)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MoveToTrash(int id, string? scope)
@@ -449,7 +421,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(redirectAction);
         }
 
-        // Inbox / SendBox araç çubuğundan seçili mesajları toplu çöp kutusuna taşıma
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> BulkMoveToTrash([FromForm] int[] ids, [FromForm] string scope)
@@ -492,7 +463,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(isSendBox ? nameof(SendBox) : nameof(Inbox));
         }
 
-        // Inbox araç çubuğundan seçili mesajları toplu okundu / okunmadı yapma
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> BulkMarkRead([FromForm] int[] ids, [FromForm] bool isRead)
@@ -522,7 +492,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(Inbox));
         }
 
-        // Çöp kutusundan geri yükleme (yalnızca aktif kullanıcının kendi tarafını geri alır)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RestoreFromTrash(int id)
@@ -547,8 +516,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(Trash));
         }
 
-        // Çöp kutusundan kalıcı silme:
-        // Diğer kullanıcının kopyasını ASLA etkilemez; ancak her iki taraf da kalıcı sildiyse satırı DB'den fiziksel olarak siler.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> HardDelete(int id)
@@ -578,7 +545,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 message.IsStarredBySender = false;
             }
 
-            // İki taraf da kalıcı olarak sildiyse veritabanında gereksiz yer kaplamaması için satırı fiziksel sil
             if (message.IsHardDeletedByReceiver && message.IsHardDeletedBySender)
             {
                 _context.Messages.Remove(message);
@@ -589,9 +555,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(Trash));
         }
 
-        // =========================================================================
-        // MADDE 11 — KULLANICIYA ÖZEL KATEGORİ VE ETİKETLER
-        // =========================================================================
         [HttpGet]
         public async Task<IActionResult> ByLabel(int id, string? search)
         {
@@ -603,7 +566,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             var userEmail = currentUser.Email!;
 
-            // Yalnızca aktif kullanıcının KENDİ atadığı etiket eşleşen, silinmemiş mesajlar
             var messages = await _context.Messages
                 .Where(x => !x.IsDraft && (
                     (x.ReceiverEmail == userEmail && !x.IsDeletedByReceiver && !x.IsHardDeletedByReceiver && x.ReceiverCategoryId == id) ||
@@ -621,7 +583,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View(model);
         }
 
-        // Mesaja kullanıcıya özel etiket atama / kaldırma (diğer kullanıcının etiketini değiştirmez)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AssignLabel(int id, int? categoryId)
@@ -646,7 +607,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 chosenLabelName = category.CategoryName;
             }
 
-            // Kullanıcıya özel atama: alıcı ise ReceiverCategoryId, gönderen ise SenderCategoryId güncellenir
             if (isIncoming) message.ReceiverCategoryId = categoryId;
             if (isOutgoing) message.SenderCategoryId = categoryId;
 
@@ -659,9 +619,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(MessageDetail), new { id });
         }
 
-        // =========================================================================
-        // MADDE 06 & 08 — YENİ MESAJ OLUŞTURMA / YANITLA / İLET / TASLAK DÜZENLE
-        // =========================================================================
         [HttpGet]
         public async Task<IActionResult> CreateMessage(int? replyToId, int? forwardId, int? draftId)
         {
@@ -729,7 +686,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             int defaultCategoryId = await GetDefaultCategoryIdAsync();
 
-            // TASLAK KAYDETME AKIŞI (Madde 08)
             if (string.Equals(submitType, "draft", StringComparison.OrdinalIgnoreCase))
             {
                 ModelState.Clear();
@@ -780,7 +736,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 return RedirectToAction(nameof(Drafts));
             }
 
-            // NORMAL GÖNDERİM AKIŞI (Madde 06 & Taslaktan Gönderme)
             if (!ModelState.IsValid)
             {
                 if (model.DraftId.HasValue) ViewBag.ComposeMode = "Taslağı Düzenle";
@@ -831,12 +786,10 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = $"Mesajınız {receiver.Name} {receiver.Surname} ({receiver.Email}) kullanıcısına başarıyla gönderildi.";
+            TempData["TransitionEffect"] = "envelope-sent";
             return RedirectToAction(nameof(SendBox));
         }
 
-        // =========================================================================
-        // MADDE 07 — MESAJ DETAY İŞLEMLERİ
-        // =========================================================================
         [HttpGet]
         public async Task<IActionResult> MessageDetail(int id)
         {
@@ -927,7 +880,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return RedirectToAction(nameof(Inbox));
         }
 
-        // Ortak yardımcı: Yıldızlı, Çöp Kutusu ve Etiket listelerini UserMessageItemViewModel'e çevirir
         private async Task<List<UserMessageItemViewModel>> BuildUserMessageItemsAsync(List<Message> messages, string userEmail, string? search)
         {
             var counterpartyEmails = messages.Select(m =>

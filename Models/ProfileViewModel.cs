@@ -18,12 +18,10 @@ namespace MYAcademy_IdentityEmailProject.Models
         [Display(Name = "Hakkında")]
         public string? Description { get; set; }
 
-        // Sadece görüntüleme amaçlı alanlar
         public string UserName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? CurrentImageUrl { get; set; }
 
-        // Profil fotoğrafı yüklemek için dosya alanı
         [Display(Name = "Profil Fotoğrafı")]
         public IFormFile? ProfileImage { get; set; }
     }

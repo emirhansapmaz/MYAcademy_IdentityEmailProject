@@ -17,10 +17,8 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 
     options.User.RequireUniqueEmail = true;
 
-    // E-posta adresini doğrulamayan kullanıcıların giriş yapmasını engeller (Madde 02).
     options.SignIn.RequireConfirmedEmail = true;
 
-    // Başarısız giriş denemelerinin sınırlandırılması (Madde 03 - Brute-force koruması).
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     options.Lockout.AllowedForNewUsers = true;
@@ -29,7 +27,6 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
     .AddErrorDescriber<CustomIdentityValidator>()
     .AddDefaultTokenProviders();
 
-// Cookie ve yönlendirme ayarları (Madde 03)
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Login/SignIn";
@@ -38,13 +35,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 
-// Add services to the container.
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// Madde 11: Case'de istenen 6 zorunlu etiketin (İş, Kişisel, Önemli, Eğitim, Finans, Diğer)
-// veritabanında eksik olanlarını uygulama başlangıcında otomatik ekler (var olanlara dokunmaz).
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<EmailContext>();
@@ -67,11 +61,9 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/ErrorPages/Page500");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 

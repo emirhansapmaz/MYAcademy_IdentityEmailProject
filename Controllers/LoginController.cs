@@ -1,4 +1,4 @@
-﻿using MailKit.Net.Smtp;
+using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -35,7 +35,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 return View(userLoginViewModel);
             }
 
-            // 3. parametre: RememberMe (Beni Hatırla), 4. parametre: lockoutOnFailure = true (Lockout sayacını artırır)
             var result = await _signInManager.PasswordSignInAsync(
                 userLoginViewModel.Username,
                 userLoginViewModel.Password,
@@ -44,17 +43,16 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             if (result.Succeeded)
             {
+                TempData["TransitionEffect"] = "envelope-open";
                 return RedirectToAction("Inbox", "Message");
             }
 
-            // Başarısız giriş denemesi sınırını aşan hesaplar geçici olarak kilitlenir (Madde 03)
             if (result.IsLockedOut)
             {
                 ModelState.AddModelError(string.Empty, "Çok fazla hatalı giriş denemesi yaptınız. Hesabınız 5 dakika boyunca kilitlendi.");
                 return View(userLoginViewModel);
             }
 
-            // Doğrulanmamış hesapların girişini engelleme (Madde 02)
             if (result.IsNotAllowed)
             {
                 var user = await _userManager.FindByNameAsync(userLoginViewModel.Username);
@@ -67,9 +65,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View(userLoginViewModel);
         }
 
-        // =========================================================================
-        // MADDE 13 — ŞİFREMİ UNUTTUM & ŞİFRE SIFIRLAMA (IDENTITY RESET TOKEN)
-        // =========================================================================
         [AllowAnonymous]
         [HttpGet]
         public IActionResult ForgotPassword()
@@ -90,10 +85,8 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             var user = await _userManager.FindByEmailAsync(model.Email.Trim());
             if (user != null)
             {
-                // Identity'nin güvenli tek kullanımlık Password Reset Token'ını üretiyoruz
                 var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
-                // Tam sıfırlama bağlantısını oluşturuyoruz (https://localhost:xxxx/Login/ResetPassword?email=...&token=...)
                 var resetLink = Url.Action(
                     nameof(ResetPassword),
                     "Login",
@@ -103,7 +96,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 SendPasswordResetMail($"{user.Name} {user.Surname}".Trim(), user.Email!, resetLink!);
             }
 
-            // Güvenlik (email enumeration koruması): Kayıtlı olsun ya da olmasın aynı bilgilendirme mesajı gösterilir
             TempData["InfoMessage"] = "Eğer bu e-posta adresi sistemimizde kayıtlıysa, şifre sıfırlama bağlantısı gönderildi. Lütfen gelen kutunuzu kontrol edin.";
             return RedirectToAction(nameof(ForgotPassword));
         }
@@ -146,7 +138,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             var result = await _userManager.ResetPasswordAsync(user, model.Token, model.NewPassword);
             if (result.Succeeded)
             {
-                // Kilitli hesap varsa şifre sıfırlama sonrası kilidi de aç
                 await _userManager.SetLockoutEndDateAsync(user, null);
                 TempData["SuccessMessage"] = "Şifreniz başarıyla güncellendi. Yeni şifrenizle giriş yapabilirsiniz.";
                 return RedirectToAction(nameof(SignIn));
@@ -163,17 +154,16 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View(model);
         }
 
-        // Güvenli çıkış: CSRF koruması için POST + ValidateAntiForgeryToken ile çalışır (Madde 03)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize]
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
+            TempData["TransitionEffect"] = "envelope-logout";
             return RedirectToAction("SignIn", "Login");
         }
 
-        // Projedeki mevcut çalışan MailKit SMTP ayarlarıyla şifre sıfırlama bağlantısını gönderir
         private static void SendPasswordResetMail(string fullName, string toEmail, string resetLink)
         {
             MimeMessage mimeMessage = new MimeMessage();

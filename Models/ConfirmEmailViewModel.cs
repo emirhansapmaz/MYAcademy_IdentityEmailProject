@@ -14,7 +14,6 @@ namespace MYAcademy_IdentityEmailProject.Models
         [Display(Name = "Doğrulama Kodu")]
         public string Code { get; set; } = string.Empty;
 
-        // Veritabanındaki ValidCodeExpireDate alanına göre sunucuda hesaplanan kalan saniye
         public int RemainingSeconds { get; set; }
     }
 }

@@ -1243,4 +1243,9 @@
                 }
             }
     </style>
+    <link href="~/css/postane-transitions.css" rel="stylesheet" asp-append-version="true" />
+    @if (string.IsNullOrEmpty(ViewData["TransitionEffect"] as string))
+    {
+        <style>@@view-transition { navigation: auto; }</style>
+    }
 </head>

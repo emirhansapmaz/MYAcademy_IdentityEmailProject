@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MYAcademy_IdentityEmailProject.Entities;
@@ -14,7 +14,6 @@ namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewCompone
             _userManager = userManager;
         }
 
-        // Navbar üzerinde aktif kullanıcının dinamik ad-soyad, e-posta ve profil fotoğrafını gösterir (Madde 12)
         public async Task<IViewComponentResult> InvokeAsync()
         {
             var user = await _userManager.GetUserAsync(UserClaimsPrincipal);

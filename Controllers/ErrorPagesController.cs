@@ -1,9 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MYAcademy_IdentityEmailProject.Controllers
 {
-    // Madde 15 — 401, 403, 404 ve 500 özel hata sayfaları giriş yapmamış kullanıcılara da açık olmalıdır
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class ErrorPagesController : Controller

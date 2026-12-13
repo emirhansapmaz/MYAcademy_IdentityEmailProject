@@ -6,7 +6,6 @@ using MYAcademy_IdentityEmailProject.Models;
 
 namespace MYAcademy_IdentityEmailProject.Controllers
 {
-    // Profil yönetimi yalnızca oturum açmış kullanıcılara açıktır (Madde 12)
     [Authorize]
     public class ProfileController : Controller
     {
@@ -15,7 +14,7 @@ namespace MYAcademy_IdentityEmailProject.Controllers
         private readonly IWebHostEnvironment _environment;
 
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
-        private const long MaxFileSizeBytes = 2 * 1024 * 1024; // 2 MB
+        private const long MaxFileSizeBytes = 2 * 1024 * 1024;
 
         public ProfileController(
             UserManager<AppUser> userManager,
@@ -52,7 +51,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 return View("Index", new ProfilePageViewModel { Profile = model });
             }
 
-            // Profil fotoğrafı yüklendiyse uzantı ve boyut kontrolü yapıp wwwroot/uploads/profiles altına kaydet
             if (model.ProfileImage != null && model.ProfileImage.Length > 0)
             {
                 var ext = Path.GetExtension(model.ProfileImage.FileName).ToLowerInvariant();
@@ -85,7 +83,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                     await model.ProfileImage.CopyToAsync(stream);
                 }
 
-                // Eski profil fotoğrafı yerel klasördeyse silerek gereksiz dosya birikimini önle
                 if (!string.IsNullOrWhiteSpace(user.ImageUrl) && user.ImageUrl.StartsWith("/uploads/profiles/", StringComparison.OrdinalIgnoreCase))
                 {
                     var oldFileName = Path.GetFileName(user.ImageUrl);
@@ -155,7 +152,6 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 return View("Index", pageModel);
             }
 
-            // Şifre değişince güvenlik damgası (SecurityStamp) yenilenir; oturumun düşmemesi için çerezi tazeliyoruz
             await _signInManager.RefreshSignInAsync(user);
             TempData["PasswordSuccess"] = "Şifreniz başarıyla değiştirildi.";
             return RedirectToAction(nameof(Index));

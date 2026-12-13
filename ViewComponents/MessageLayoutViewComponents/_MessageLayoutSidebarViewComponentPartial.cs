@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MYAcademy_IdentityEmailProject.Context;
@@ -64,7 +64,6 @@ namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewCompone
                     (x.SenderMail == email && x.IsDeletedBySender && !x.IsHardDeletedBySender)
                 ));
 
-                // Kullanıcıya ait aktif (silinmemiş, taslak olmayan) mesajların etiket sayılarını tek seferde hesapla
                 var activeMessages = await _context.Messages
                     .Where(x => !x.IsDraft && (
                         (x.ReceiverEmail == email && !x.IsDeletedByReceiver && !x.IsHardDeletedByReceiver) ||
